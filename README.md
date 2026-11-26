@@ -99,7 +99,6 @@ The following section centralizes the main resources, technical documentation, a
 | API Documentation | Swagger / OpenAPI documentation | [Access API Docs](#) |
 | Technical Decisions | Architecture and technology decision records | [Access Documentation](#) |
 | Delivery Video | Project demonstration and technical presentation | [Watch Video](#) |
-| Final Submission | Phase 1 delivery documentation | [Access Submission](#) |
 
 *Replace the placeholder links with the actual project URLs as they become available.*
 
