@@ -8,6 +8,11 @@ The challenge consists of designing and developing a **Minimum Viable Product (M
 
 The project aims to improve operational efficiency, ensure better control over service workflows, and provide transparency throughout the vehicle maintenance process.
 
+## Development team
+- [Marco Antônio Porsch Henck de Almeida](https://github.com/marcotech2002)
+- [Henrique Gonçalves Parreiras](https://github.com/henrique5088)
+- [Renan Wendel Reis de Lima](#)
+
 ## Business Context
 
 A medium-sized automotive workshop currently relies on manual records and spreadsheets to manage its daily operations. This approach creates challenges such as:
