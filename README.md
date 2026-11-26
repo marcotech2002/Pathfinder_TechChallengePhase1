@@ -143,6 +143,7 @@ The repository is expected to follow a clear and organized structure:
 **Program:** Postgraduate Program in Software Architecture (SOAT)  
 **Challenge:** Tech Challenge – Phase 1  
 **Project Type:** Academic Group Project
+**Group ID:** 64
 
 ---
 
