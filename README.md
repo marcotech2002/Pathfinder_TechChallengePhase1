@@ -90,10 +90,11 @@ The following section centralizes the main resources, technical documentation, a
 
 | Resource | Description | Link |
 |---|---|---|
-| GitHub Repository | Source code and version control | [Access Repository](#) |
-| GitHub Projects | Backlog, sprint planning, and task tracking | [Access Project Board](#) |
+| Tech Challenge | PDF with the challenge description | [Access File](https://drive.google.com/file/d/1NM7C_fNKYoM-1YUYJWMak-IsI4cxcSdN/view?usp=sharing)
+| GitHub Repository | Source code and version control | [Access Repository](https://github.com/marcotech2002/Pathfinder_TechChallengePhase1) |
+| GitHub Projects | Backlog, sprint planning, and task tracking | [Access Project Board](https://github.com/users/marcotech2002/projects/3) |
 | DDD Documentation | Domain modeling and architectural documentation | [Access DDD Documentation](#) |
-| Event Storming | Domain events, commands, actors, and business workflows | [Access Event Storming](#) |
+| Event Storming | Domain events, commands, actors, and business workflows | [Access Event Storming](https://miro.com/welcomeonboard/ckhoN1B6eXZDRWticVVRbkt5NGhOS0traVJzblpWVER5eXpuU3o4bXNCU1JEcUpSSk9QSlpnWVdIZDExY2Rub1NvVEF0R0JEd3h0WDAxS2g2eGw0NUdZTmZtaGdPOFFQSWc2SThaZWpFSEFqUzJwazlHcWhRNThoTFVDUnZaMnd0R2lncW1vRmFBVnlLcVJzTmdFdlNRPT0hdjE=?share_link_id=705257185251) |
 | Architecture Diagrams | System architecture and domain diagrams | [Access Diagrams](#) |
 | API Documentation | Swagger / OpenAPI documentation | [Access API Docs](#) |
 | Technical Decisions | Architecture and technology decision records | [Access Documentation](#) |
