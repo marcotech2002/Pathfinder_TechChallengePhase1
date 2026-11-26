@@ -142,7 +142,7 @@ The repository is expected to follow a clear and organized structure:
 **Institution:** FIAP – Faculdade de Informática e Administração Paulista  
 **Program:** Postgraduate Program in Software Architecture (SOAT)  
 **Challenge:** Tech Challenge – Phase 1  
-**Project Type:** Academic Group Project
+**Project Type:** Academic Group Project  
 **Group ID:** 64
 
 ---
