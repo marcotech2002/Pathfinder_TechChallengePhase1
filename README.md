@@ -97,7 +97,7 @@ The following section centralizes the main resources, technical documentation, a
 | Event Storming | Domain events, commands, actors, and business workflows | [Access Event Storming](https://miro.com/welcomeonboard/ckhoN1B6eXZDRWticVVRbkt5NGhOS0traVJzblpWVER5eXpuU3o4bXNCU1JEcUpSSk9QSlpnWVdIZDExY2Rub1NvVEF0R0JEd3h0WDAxS2g2eGw0NUdZTmZtaGdPOFFQSWc2SThaZWpFSEFqUzJwazlHcWhRNThoTFVDUnZaMnd0R2lncW1vRmFBVnlLcVJzTmdFdlNRPT0hdjE=?share_link_id=705257185251) |
 | Architecture Diagrams | System architecture and domain diagrams | Access Diagrams |
 | API Documentation | Swagger / OpenAPI documentation | Access API Docs |
-| Technical Decisions | Architecture and technology decision records | Access Documentation |
+| Technical Decisions | Architecture and technology decision records | [Access Documentation](https://docs.google.com/document/d/1YyFdYbtbNO2f26iNE-dhc8mKOII6AwH40qTb3VdnG5Y/edit?usp=sharing) |
 | Delivery Video | Project demonstration and technical presentation | Watch Video |
 
 *Replace the placeholder links with the actual project URLs as they become available.*
