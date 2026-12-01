@@ -11,7 +11,8 @@ The project aims to improve operational efficiency, ensure better control over s
 ## Development team - Group 64
 - [Marco Antônio Porsch Henck de Almeida](https://github.com/marcotech2002)
 - [Henrique Gonçalves Parreiras](https://github.com/henrique5088)
-- [Renan Wendel Reis de Lima](#)
+- [Renan Wendel Reis de Lima](https://github.com/RenanWRLima)
+- [Pietro Ramos](https://github.com/pietrormsp)
 
 ## Business Context
 
