@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TechChallengeWorkshop.Application/TechChallengeWorkshop.Application.csproj" Id="15f47791-a7dd-441b-84be-ad816dd5e8d7" />
+    <Project Path="src/TechChallengeWorkshop.Domain/TechChallengeWorkshop.Domain.csproj" Id="dcc7668a-e885-4b5a-b345-096192de2bef" />
+    <Project Path="src/TechChallengeWorkshop.Infrastructure/TechChallengeWorkshop.Infrastructure.csproj" Id="3631b7a9-fa18-4797-bfd2-9de8961c2754" />
+    <Project Path="src/TechChallengeWorkshop.Interface/TechChallengeWorkshop.Interface.csproj" Id="209d424e-88d3-450d-aacd-07011e4442b6" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TechChallengeWorkshop.IntegrationTests/TechChallengeWorkshop.IntegrationTests.csproj" Id="150be732-1fb7-45aa-8aeb-70e867b8e1f0" />
+    <Project Path="tests/TechChallengeWorkshop.UnitTests/TechChallengeWorkshop.UnitTests.csproj" Id="68fadec7-144d-4890-8754-df98776020e7" />
+  </Folder>
+</Solution>
