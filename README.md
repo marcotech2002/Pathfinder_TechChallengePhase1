@@ -151,3 +151,178 @@ The repository is expected to follow a clear and organized structure:
 **FIAP PosTech | Tech Challenge – Phase 1**
 
 *Building software solutions through software architecture, domain modeling, collaboration, and engineering best practices.*
+
+
+## Local setup with Docker Compose
+
+### Prerequisites
+
+- Docker Desktop with Docker Compose v2 enabled.
+- .NET 10 SDK to run `dotnet` commands and tests outside containers.
+- `dotnet-ef` 10.0.16 to create or apply migrations from the terminal.
+
+Check the installed tools with:
+
+```powershell
+docker --version
+docker compose version
+dotnet --version
+dotnet ef --version
+```
+
+If `dotnet-ef` is not installed, install the version compatible with the EF Core version used by the project:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.16
+```
+
+If it is already installed, update it:
+
+```powershell
+dotnet tool update --global dotnet-ef --version 10.0.16
+```
+
+### Configure local environment variables
+
+From the repository root, copy the example file to create your `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set local credentials. Compose uses these variables to create the database and application user. Values in `.env.example` are for local development only; replace them with your own local passwords. Do not commit or share `.env`.
+
+| Variable | Purpose | Example value |
+|---|---|---|
+| `MYSQL_ROOT_PASSWORD` | MySQL administrative password | `root_dev_password` |
+| `MYSQL_DATABASE` | Database used by the application | `techchallenge_workshop` |
+| `MYSQL_USER` | Application database user | `workshop` |
+| `MYSQL_PASSWORD` | Application database password | `workshop_dev_password` |
+| `MYSQL_PORT` | MySQL port published on Windows | `3307` |
+| `API_PORT` | HTTP port published for the API | `8080` |
+| `ASPNETCORE_ENVIRONMENT` | ASP.NET Core environment | `Development` |
+
+`.env.example` is not loaded automatically. Compose reads `.env` from the repository root. `.gitignore` excludes `.env` from Git.
+
+The MySQL port mapping is `MYSQL_PORT:3306`. Tools running on Windows connect to `localhost:3307` by default. The API inside Compose uses the hostname `mysql` and the internal port `3306`.
+
+### Create or update the database schema
+
+The MySQL container creates the database defined by `MYSQL_DATABASE` when the volume is initialized for the first time. Apply the application migrations before relying on the tables.
+
+Start only MySQL first:
+
+```powershell
+docker compose up -d mysql
+docker compose ps
+```
+
+Wait until the `mysql` service is healthy. Then apply migrations from Windows. Replace the password with the value of `MYSQL_PASSWORD` in `.env`:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost;Port=3307;Database=techchallenge_workshop;User=workshop;Password=YOUR_PASSWORD;"
+
+dotnet ef database update `
+  --project .\src\TechChallengeWorkshop.Infrastructure `
+  --startup-project .\src\TechChallengeWorkshop.Interface `
+  --context AppDbContext
+```
+
+If you changed `MYSQL_DATABASE` or `MYSQL_USER`, use the corresponding values from `.env` in the connection string. `dotnet ef` run directly on Windows does not load `.env`; set the environment variable in PowerShell as shown above. It remains set only for the current window.
+
+To create a migration after changing the model, run:
+
+```powershell
+dotnet ef migrations add MigrationName `
+  --project .\src\TechChallengeWorkshop.Infrastructure `
+  --startup-project .\src\TechChallengeWorkshop.Interface `
+  --context AppDbContext `
+  --output-dir Persistence\Migrations
+```
+
+Review and commit the generated files before applying the migration to shared environments.
+
+### Start and stop the application
+
+After applying migrations, start the API and database:
+
+```powershell
+docker compose up --build -d
+```
+
+Check service status and follow the logs:
+
+```powershell
+docker compose ps
+docker compose logs -f api mysql
+```
+
+The API is available at `http://localhost:8080`, or on the port configured by `API_PORT`. The OpenAPI JSON document is available at:
+
+```text
+http://localhost:8080/openapi/v1.json
+```
+
+OpenAPI is mapped in the `Development` environment, which is the default in Compose. Stop the services without deleting MySQL data with:
+
+```powershell
+docker compose down
+```
+
+The `mysql_data` volume preserves data when containers are stopped or recreated. To remove the volume and all local database data, run:
+
+```powershell
+docker compose down -v
+```
+
+### Run unit tests
+
+From the repository root, run:
+
+```powershell
+dotnet test .\tests\TechChallengeWorkshop.UnitTests\TechChallengeWorkshop.UnitTests.csproj
+```
+
+Unit tests exercise domain rules without requiring MySQL.
+
+### Configure the integration test database
+
+Integration tests connect to a real MySQL instance and apply migrations to the database specified by `TEST_MYSQL_CONNECTION`. Use a separate database, not the development database. With Compose MySQL running, open an administrative session:
+
+```powershell
+docker compose exec mysql mysql -uroot -p
+```
+
+Enter the `MYSQL_ROOT_PASSWORD` value when prompted, then create a test database. This example uses the default user and port values from `.env.example`:
+
+```sql
+CREATE DATABASE techchallenge_workshop_tests
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_0900_ai_ci;
+
+GRANT ALL PRIVILEGES ON techchallenge_workshop_tests.*
+  TO 'workshop'@'%';
+
+EXIT;
+```
+
+If the application user in `.env` is not `workshop`, replace it in the `GRANT` statement. Set the test connection string in PowerShell, using the published MySQL port and credentials configured in `.env`:
+
+```powershell
+$env:TEST_MYSQL_CONNECTION = "Server=localhost;Port=3307;Database=techchallenge_workshop_tests;User=workshop;Password=YOUR_PASSWORD;"
+```
+
+Run the integration tests:
+
+```powershell
+dotnet test .\tests\TechChallengeWorkshop.IntegrationTests\TechChallengeWorkshop.IntegrationTests.csproj
+```
+
+The fixture applies migrations to the test database. Integration tests insert customers with unique test data and remove the records they create. Do not point `TEST_MYSQL_CONNECTION` at a database containing data that must not be changed.
+
+### Troubleshooting
+
+- **Port 3307 is in use:** change `MYSQL_PORT` in `.env` to another free port. The service's internal port and the port used by the API inside Compose remain `3306`.
+- **Credentials or database changed after first initialization:** MySQL applies `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` when the volume is initialized. Editing `.env` does not automatically change existing users or databases. Update them in MySQL or recreate the volume. `docker compose down -v` deletes the data.
+- **API cannot connect to the database:** check `docker compose ps`, wait for the MySQL health check, and confirm the API connection string uses `Server=mysql;Port=3306` inside the Docker network.
+- **`dotnet ef` cannot find the context:** run the commands from the repository root and keep the `--project`, `--startup-project`, and `--context AppDbContext` options shown above.
