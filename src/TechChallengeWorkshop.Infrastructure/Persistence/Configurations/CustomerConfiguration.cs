@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TechChallengeWorkshop.Domain.Entities;
 
@@ -8,7 +8,7 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Customer> builder)
         {
-            builder.ToTable("Customers");
+            builder.ToTable("customers");
 
             builder.HasKey(c => c.Id);
 
@@ -19,12 +19,12 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations
             builder.OwnsOne(c => c.Document, document =>
             {
                 document.Property(d => d.Number)
-                    .HasColumnName("DocumentNumber")
+                    .HasColumnName("document_number")
                     .HasMaxLength(14)
                     .IsRequired();
 
                 document.Property(d => d.Type)
-                    .HasColumnName("DocumentType")
+                    .HasColumnName("document_type")
                     .HasConversion<int>()
                     .IsRequired();
 
@@ -35,7 +35,7 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations
 
             builder.Property(c => c.Phone)
                 .IsRequired()
-                .HasMaxLength(15);
+                .HasMaxLength(16);
 
             builder.Property(c => c.Email)
                 .IsRequired()

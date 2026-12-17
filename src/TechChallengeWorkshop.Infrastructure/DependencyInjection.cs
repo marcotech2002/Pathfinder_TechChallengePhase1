@@ -25,7 +25,8 @@ namespace TechChallengeWorkshop.Infrastructure
                 "A connection string 'DefaultConnection' não foi configurada.");
 
             services.AddDbContext<AppDbContext>(options =>
-                options.UseMySQL(connectionString));
+                options.UseMySQL(connectionString)
+                    .UseSnakeCaseNamingConvention());
 
             return services;
         }

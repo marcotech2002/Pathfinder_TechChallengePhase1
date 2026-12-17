@@ -4,13 +4,13 @@ services:
     container_name: techchallenge-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_password}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-techchallenge_workshop}
-      MYSQL_USER: ${MYSQL_USER:-workshop}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-workshop_dev_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Define MYSQL_DATABASE in .env}
+      MYSQL_USER: ${MYSQL_USER:?Define MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD in .env}
       TZ: America/Sao_Paulo
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      - "${MYSQL_PORT:-3307}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-techchallenge_workshop};User=${MYSQL_USER:-workshop};Password=${MYSQL_PASSWORD:-workshop_dev_password};"
+      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};"
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
