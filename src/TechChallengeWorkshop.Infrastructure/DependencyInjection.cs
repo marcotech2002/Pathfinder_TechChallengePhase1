@@ -1,7 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TechChallengeWorkshop.Application.Interfaces;
+using TechChallengeWorkshop.Application.Interfaces.Repositories;
+using TechChallengeWorkshop.Infrastructure.Persistence;
 using TechChallengeWorkshop.Infrastructure.Persistence.Context;
+using TechChallengeWorkshop.Infrastructure.Persistence.Repositories;
 
 namespace TechChallengeWorkshop.Infrastructure
 {
@@ -27,6 +31,9 @@ namespace TechChallengeWorkshop.Infrastructure
             services.AddDbContext<AppDbContext>(options =>
                 options.UseMySQL(connectionString)
                     .UseSnakeCaseNamingConvention());
+
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<ICatalogServiceRepository, CatalogServiceRepository>();
 
             return services;
         }
