@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TechChallengeWorkshop.Application.Features.CatalogServices;
+using TechChallengeWorkshop.Domain.Entities;
 
 namespace TechChallengeWorkshop.IntegrationTests;
 
@@ -74,6 +76,47 @@ public sealed class CatalogServicesApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         Assert.Equal(invalidField, Assert.Single(problem!.Errors).Key);
+    }
+
+    [Theory]
+    [InlineData(CatalogService.NameMaxLength + 1, 0, "100", "Name")]
+    [InlineData(1, CatalogService.DescriptionMaxLength + 1, "100", "Description")]
+    [InlineData(1, 0, "10000000000000000", "Price")]
+    public async Task Post_AboveMaximumLimits_ReturnsBadRequestNamingTheField(
+        int nameLength, int descriptionLength, string price, string invalidField)
+    {
+        var response = await _client.PostAsJsonAsync(Url, new
+        {
+            name = new string('a', nameLength),
+            description = new string('b', descriptionLength),
+            price = decimal.Parse(price, CultureInfo.InvariantCulture),
+            estimatedTimeInMinutes = 30
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(invalidField, Assert.Single(problem!.Errors).Key);
+    }
+
+    [Theory]
+    [InlineData(1, 0, "0.01", 1)]
+    [InlineData(CatalogService.NameMaxLength, CatalogService.DescriptionMaxLength, "9999999999999999.99", int.MaxValue)]
+    public async Task Post_AtTheLimits_ReturnsCreated(
+        int nameLength, int descriptionLength, string price, int estimatedTimeInMinutes)
+    {
+        var response = await _client.PostAsJsonAsync(Url, new
+        {
+            name = new string('a', nameLength),
+            description = new string('b', descriptionLength),
+            price = decimal.Parse(price, CultureInfo.InvariantCulture),
+            estimatedTimeInMinutes
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<CatalogServiceResponse>();
+
+        await using var db = _fixture.CreateContext();
+        Assert.Equal(1, await db.CatalogServices.Where(s => s.Id == created!.Id).ExecuteDeleteAsync());
     }
 
     [Fact]

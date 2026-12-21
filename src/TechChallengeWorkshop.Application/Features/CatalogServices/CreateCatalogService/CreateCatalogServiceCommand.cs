@@ -14,7 +14,7 @@ public sealed record CreateCatalogServiceCommand(
     [Range(typeof(decimal), "0.01", "9999999999999999.99",
         ParseLimitsInInvariantCulture = true,
         ConvertValueInInvariantCulture = true,
-        ErrorMessage = "O preço deve ser maior que zero.")]
+        ErrorMessage = "O preço deve ser maior que zero e menor ou igual a 9.999.999.999.999.999,99.")]
     decimal Price,
 
     [Range(1, int.MaxValue, ErrorMessage = "O tempo estimado, em minutos, deve ser maior que zero.")]
