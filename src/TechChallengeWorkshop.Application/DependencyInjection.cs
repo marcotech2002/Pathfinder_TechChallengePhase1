@@ -1,4 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
+using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 
 namespace TechChallengeWorkshop.Application
 {
@@ -7,8 +9,8 @@ namespace TechChallengeWorkshop.Application
         public static IServiceCollection AddApplication(
             this IServiceCollection services)
         {
-            // Registro dos serviços da Application
-            // Exemplo: services.AddScoped<IMeuServico, MeuServico>();
+            services.AddScoped<CreateCatalogServiceHandler>();
+            services.AddScoped<GetCatalogServiceByIdHandler>();
 
             return services;
         }
