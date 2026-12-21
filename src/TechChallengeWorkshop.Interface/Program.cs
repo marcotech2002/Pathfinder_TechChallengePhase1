@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using TechChallengeWorkshop.Application;
 using TechChallengeWorkshop.Infrastructure;
+using TechChallengeWorkshop.Infrastructure.Persistence.Context;
 using TechChallengeWorkshop.Interface.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -42,6 +44,10 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint("/openapi/v1.json", "Workshop OpenAPI V1");
     });
+
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
 }
 
 app.UseHttpsRedirection();
