@@ -1,0 +1,30 @@
+﻿using Microsoft.EntityFrameworkCore;
+using TechChallengeWorkshop.Domain.Entities;
+namespace TechChallengeWorkshop.Infrastructure.Persistence.Context
+{
+    public class AppDbContext : DbContext
+    {
+        /// <summary>
+        /// Constructor
+        /// 
+        /// Configuration data such as connection string and others
+        /// </summary>
+        /// <param name="options"></param>
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+        {
+        }
+
+        // Tables mapping
+        public DbSet<Customer> Customers => Set<Customer>();
+
+        /// <summary>
+        /// Fluent API for manual table configuration
+        /// </summary>
+        /// <param name="modelBuilder"></param>
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.ApplyConfigurationsFromAssembly(
+                typeof(AppDbContext).Assembly);
+        }
+    }
+}
