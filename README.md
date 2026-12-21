@@ -13,6 +13,7 @@ The project aims to improve operational efficiency, ensure better control over s
 - [Henrique Gonçalves Parreiras](https://github.com/henrique5088)
 - [Renan Wendel Reis de Lima](https://github.com/RenanWRLima)
 - [Pietro Ramos](https://github.com/pietrormsp)
+- [Rafael Bahia](https://github.com/bahia-rafael)
 
 ## Business Context
 
