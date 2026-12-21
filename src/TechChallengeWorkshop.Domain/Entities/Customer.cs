@@ -19,6 +19,12 @@ namespace TechChallengeWorkshop.Domain.Entities
 
         public Customer(string name, Document document, string phone, string email)
         {
+            UpdateDetails(name, document, phone, email);
+            RegistrationDate = DateTime.UtcNow;
+        }
+
+        public void UpdateDetails(string name, Document document, string phone, string email)
+        {
             if (string.IsNullOrWhiteSpace(name)) throw new EmptyCustomerNameException();
             if (document == null) throw new NullCustomerDocumentException();
             if (string.IsNullOrWhiteSpace(phone)) throw new EmptyCustomerPhoneException();
@@ -30,7 +36,6 @@ namespace TechChallengeWorkshop.Domain.Entities
             Document = document;
             Phone = "+" + NonDigitsRegex().Replace(phone, string.Empty);
             Email = email;
-            RegistrationDate = DateTime.UtcNow;
         }
 
         private static bool IsValidEmail(string email) => EmailFormatRegex().IsMatch(email);
@@ -40,19 +45,17 @@ namespace TechChallengeWorkshop.Domain.Entities
             if (!PhoneInputFormatRegex().IsMatch(phone)) return false;
 
             var digitsOnly = NonDigitsRegex().Replace(phone, string.Empty);
-            return PhoneFormatRegex().IsMatch(digitsOnly);
+            return Regex.IsMatch(digitsOnly, @"^[1-9]\d{7,14}$");
         }
 
         [GeneratedRegex(@"\D")]
         private static partial Regex NonDigitsRegex();
 
-        [GeneratedRegex(@"^\+?[0-9().\s-]+$")]
+        [GeneratedRegex(@"^\+[0-9().\s-]+$")]
         private static partial Regex PhoneInputFormatRegex();
 
         [GeneratedRegex(@"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
         private static partial Regex EmailFormatRegex();
 
-        [GeneratedRegex(@"^[1-9]\d{6,14}$")]
-        private static partial Regex PhoneFormatRegex();
     }
 }

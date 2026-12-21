@@ -1,24 +1,47 @@
+using System.Text.Json.Serialization;
 using TechChallengeWorkshop.Application;
 using TechChallengeWorkshop.Infrastructure;
+using TechChallengeWorkshop.Interface.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Dependency Injection
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Info = new()
+        {
+            Title = "FIAP Tech Challenge - Workshop API",
+            Version = "1.0.0",
+        };
+        return Task.CompletedTask;
+    });
+});
 
 var app = builder.Build();
+app.UseExceptionHandler();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Workshop OpenAPI V1");
+    });
 }
 
 app.UseHttpsRedirection();

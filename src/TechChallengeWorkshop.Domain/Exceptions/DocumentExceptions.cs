@@ -6,13 +6,13 @@ namespace TechChallengeWorkshop.Domain.Exceptions;
 public sealed class EmptyDocumentException : DomainException
 {
     public EmptyDocumentException()
-        : base("O número do documento não pode ser vazio ou nulo.") { }
+        : base("The document number cannot be empty or null.") { }
 }
 
 public sealed class InvalidDocumentTypeException : DomainException
 {
     public InvalidDocumentTypeException(DocumentTypeEnum type)
-        : base($"O tipo de documento '{type}' não é suportado.") { }
+        : base($"The document type '{type}' is not supported.") { }
 }
 
 public sealed class InvalidDocumentNumberException : DomainException
@@ -21,7 +21,7 @@ public sealed class InvalidDocumentNumberException : DomainException
     public DocumentTypeEnum DocumentType { get; }
 
     public InvalidDocumentNumberException(string attemptedNumber, DocumentTypeEnum documentType)
-        : base($"O número '{attemptedNumber}' não é um {documentType} válido.")
+        : base($"The number '{attemptedNumber}' is not a valid {documentType}.")
     {
         AttemptedNumber = attemptedNumber;
         DocumentType = documentType;

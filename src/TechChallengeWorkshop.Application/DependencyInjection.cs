@@ -1,4 +1,9 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
+using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
+using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
+using TechChallengeWorkshop.Application.Features.Customers.GetCustomers;
+using TechChallengeWorkshop.Application.Features.Customers.UpdateCustomer;
 
 namespace TechChallengeWorkshop.Application
 {
@@ -7,8 +12,12 @@ namespace TechChallengeWorkshop.Application
         public static IServiceCollection AddApplication(
             this IServiceCollection services)
         {
-            // Registro dos serviços da Application
-            // Exemplo: services.AddScoped<IMeuServico, MeuServico>();
+            services.AddScoped<CreateCustomerHandler>();
+            services.AddScoped<CreateCustomerValidator>();
+            services.AddScoped<DeleteCustomerHandler>();
+            services.AddScoped<GetCustomerByIdHandler>();
+            services.AddScoped<GetCustomersHandler>();
+            services.AddScoped<UpdateCustomerHandler>();
 
             return services;
         }
