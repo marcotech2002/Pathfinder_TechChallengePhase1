@@ -44,9 +44,10 @@ Termos usados pela oficina, pela documentação DDD e pelo código. O mesmo term
 | Tempo de execução | Intervalo entre o início e o fim da execução de uma OS. | `PeriodoExecucao` |
 | Tempo médio de execução | Média dos tempos de execução das OS finalizadas, por serviço e geral. | `TempoMedioExecucao` |
 | Entrega | Devolução do veículo ao cliente. Encerra a OS. | status `ENTREGUE` |
-| Atendente | Funcionário que recebe o cliente, abre a OS e registra a entrega. | perfil `ATENDENTE` |
-| Mecânico | Funcionário que faz o diagnóstico e executa os serviços. | perfil `MECANICO` |
-| Gestor | Responsável pelos cadastros, pelo estoque e pelo acompanhamento das métricas. | perfil `ADMIN` |
+| Usuário | Conta de um funcionário para acessar as APIs administrativas, com e-mail, senha protegida por hash e um perfil: Atendente, Mecânico ou Gestor. Um usuário inativo não consegue entrar. O cliente não tem usuário. | `User` |
+| Atendente | Funcionário que recebe o cliente, abre a OS e registra a entrega. | perfil `Attendant` |
+| Mecânico | Funcionário que faz o diagnóstico e executa os serviços. | perfil `Mechanic` |
+| Gestor | Responsável pelos cadastros, pelo estoque e pelo acompanhamento das métricas. | perfil `Manager` |
 
 ## Termos que NÃO usamos (e o termo correto)
 

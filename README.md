@@ -201,6 +201,11 @@ Edit `.env` and set local credentials. Compose uses these variables to create th
 | `MYSQL_PORT` | MySQL port published on Windows | `3307` |
 | `API_PORT` | HTTP port published for the API | `8080` |
 | `ASPNETCORE_ENVIRONMENT` | ASP.NET Core environment | `Development` |
+| `JWT_KEY` | Token signing key, at least 32 characters | Generate your own (see [Authentication](#authentication)) |
+| `JWT_EXPIRATION_MINUTES` | Token lifetime in minutes (1 to 1440) | `60` |
+| `INITIAL_MANAGER_NAME` | Name of the first manager | `Gestor` |
+| `INITIAL_MANAGER_EMAIL` | E-mail of the first manager | `gestor@oficina.local` |
+| `INITIAL_MANAGER_PASSWORD` | Password of the first manager, from 12 to 128 characters | Choose your own |
 
 `.env.example` is not loaded automatically. Compose reads `.env` from the repository root. `.gitignore` excludes `.env` from Git.
 
@@ -274,6 +279,32 @@ The `mysql_data` volume preserves data when containers are stopped or recreated.
 ```powershell
 docker compose down -v
 ```
+
+### Authentication
+
+Administrative endpoints require a JWT. Every endpoint is protected by default; public ones must be marked with `[AllowAnonymous]`. A missing, invalid, or expired token returns `401`.
+
+**Signing key.** Generate a random key and save it as `JWT_KEY` in `.env`. The API does not start with a key shorter than 32 bytes.
+
+```powershell
+$bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
+```
+
+**First manager.** On startup, if the `users` table is empty, the API creates a manager from the `INITIAL_MANAGER_*` variables. It never changes existing users, so editing these variables later has no effect. If migrations were still pending at startup, apply them and restart the API.
+
+**Issuance.** `POST /api/auth/login` with `email` and `password` returns `accessToken`, `tokenType`, and `expiresAt`. Wrong e-mail, wrong password, and inactive user return the same `401`. Send the token in the next requests:
+
+```text
+Authorization: Bearer <accessToken>
+```
+
+The token is signed with HMAC-SHA256 and contains the user ID (`sub`), `name`, `role` (`Attendant`, `Mechanic`, or `Manager`), and a unique ID (`jti`).
+
+**Expiration.** Tokens expire after `JWT_EXPIRATION_MINUTES`, with no tolerance. There is no refresh token: log in again. A token cannot be revoked before it expires, except by changing `JWT_KEY`, which invalidates all tokens. A deactivated user cannot log in again, but a token issued before the deactivation works until it expires.
+
+**Validation.** Each request checks the signature, algorithm, issuer, audience, and expiration. `GET /api/auth/me` returns the user in the token and can be used to test it.
+
+In integration tests, use `new ApiFactory(fixture.ConnectionString).CreateAuthenticatedClient()` to call protected endpoints.
 
 ### Run unit tests
 
