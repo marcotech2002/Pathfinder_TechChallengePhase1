@@ -7,7 +7,6 @@ namespace TechChallengeWorkshop.Interface.Controllers;
 
 [ApiController]
 [Route("api/catalog-services")]
-[Produces("application/json")]
 public sealed class CatalogServicesController(
     CreateCatalogServiceHandler createHandler,
     GetCatalogServiceByIdHandler getByIdHandler) : ControllerBase

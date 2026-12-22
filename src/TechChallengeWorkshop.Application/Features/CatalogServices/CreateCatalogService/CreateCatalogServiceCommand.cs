@@ -4,20 +4,20 @@ using TechChallengeWorkshop.Domain.Entities;
 namespace TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 
 public sealed record CreateCatalogServiceCommand(
-    [Required(ErrorMessage = "O nome é obrigatório.")]
-    [MaxLength(CatalogService.NameMaxLength, ErrorMessage = "O nome deve ter no máximo {1} caracteres.")]
+    [property: Required(ErrorMessage = "O nome é obrigatório.")]
+    [property: MaxLength(CatalogService.NameMaxLength, ErrorMessage = "O nome deve ter no máximo {1} caracteres.")]
     string Name,
 
-    [MaxLength(CatalogService.DescriptionMaxLength, ErrorMessage = "A descrição deve ter no máximo {1} caracteres.")]
+    [property: MaxLength(CatalogService.DescriptionMaxLength, ErrorMessage = "A descrição deve ter no máximo {1} caracteres.")]
     string? Description,
 
-    [Range(typeof(decimal), "0.01", "9999999999999999.99",
+    [property: Range(typeof(decimal), "0.01", "9999999999999999.99",
         ParseLimitsInInvariantCulture = true,
         ConvertValueInInvariantCulture = true,
         ErrorMessage = "O preço deve ser maior que zero e menor ou igual a 9.999.999.999.999.999,99.")]
     decimal Price,
 
-    [Range(1, int.MaxValue, ErrorMessage = "O tempo estimado, em minutos, deve ser maior que zero.")]
+    [property: Range(1, int.MaxValue, ErrorMessage = "O tempo estimado, em minutos, deve ser maior que zero.")]
     int EstimatedTimeInMinutes) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
