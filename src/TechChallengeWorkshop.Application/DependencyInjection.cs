@@ -10,6 +10,8 @@ namespace TechChallengeWorkshop.Application
             // Registro dos serviços da Application
             // Exemplo: services.AddScoped<IMeuServico, MeuServico>();
 
+            services.AddScoped<Features.Vehicles.CreateVehicle.CreateVehicleHandler>();
+
             return services;
         }
     }
