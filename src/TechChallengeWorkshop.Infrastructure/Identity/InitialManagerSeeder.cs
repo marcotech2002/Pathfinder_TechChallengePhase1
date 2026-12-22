@@ -19,7 +19,6 @@ public sealed class InitialManagerSeeder(
     ILogger<InitialManagerSeeder> logger) : IHostedService
 {
     public const string SectionName = "InitialManager";
-    public const int MinimumPasswordLength = 12;
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -43,9 +42,9 @@ public sealed class InitialManagerSeeder(
         if (await db.Users.AnyAsync(cancellationToken))
             return;
 
-        if (password.Length < MinimumPasswordLength)
+        if (password.Length is < User.PasswordMinLength or > User.PasswordMaxLength)
             throw new InvalidOperationException(
-                $"'{SectionName}:Password' deve ter pelo menos {MinimumPasswordLength} caracteres.");
+                $"'{SectionName}:Password' deve ter entre {User.PasswordMinLength} e {User.PasswordMaxLength} caracteres.");
 
         db.Users.Add(new User(
             section["Name"] ?? "Gestor",

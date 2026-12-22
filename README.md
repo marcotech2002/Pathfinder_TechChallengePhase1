@@ -205,7 +205,7 @@ Edit `.env` and set local credentials. Compose uses these variables to create th
 | `JWT_EXPIRATION_MINUTES` | Token lifetime in minutes (1 to 1440) | `60` |
 | `INITIAL_MANAGER_NAME` | Name of the first manager | `Gestor` |
 | `INITIAL_MANAGER_EMAIL` | E-mail of the first manager | `gestor@oficina.local` |
-| `INITIAL_MANAGER_PASSWORD` | Password of the first manager, at least 12 characters | Choose your own |
+| `INITIAL_MANAGER_PASSWORD` | Password of the first manager, from 12 to 128 characters | Choose your own |
 
 `.env.example` is not loaded automatically. Compose reads `.env` from the repository root. `.gitignore` excludes `.env` from Git.
 

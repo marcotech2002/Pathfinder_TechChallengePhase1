@@ -9,6 +9,8 @@ public partial class User : Entity
 {
     public const int NameMaxLength = 150;
     public const int EmailMaxLength = 254;
+    public const int PasswordMinLength = 12;
+    public const int PasswordMaxLength = 128;
 
     public string Name { get; private set; } = null!;
     public string Email { get; private set; } = null!;

@@ -9,7 +9,7 @@ public sealed record LoginCommand(
     string Email,
 
     [Required(ErrorMessage = "A senha é obrigatória.")]
-    [MaxLength(128, ErrorMessage = "A senha deve ter no máximo {1} caracteres.")]
+    [MaxLength(User.PasswordMaxLength, ErrorMessage = "A senha deve ter no máximo {1} caracteres.")]
     string Password)
 {
     public override string ToString() => $"{nameof(LoginCommand)} {{ Email = {Email} }}";

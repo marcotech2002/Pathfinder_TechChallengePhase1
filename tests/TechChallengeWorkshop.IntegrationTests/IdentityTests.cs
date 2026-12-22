@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -52,6 +54,51 @@ public sealed class IdentityTests(MySqlIntegrationFixture fixture)
             Assert.Equal(Email, user.Email);
             Assert.Equal(UserRoleEnum.Manager, user.Role);
             Assert.True(new PasswordHasher().Verify(Password, user.PasswordHash));
+        }
+        finally
+        {
+            await db.Users.Where(u => u.Email == Email).ExecuteDeleteAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength)]
+    [InlineData(User.PasswordMaxLength)]
+    public async Task Startup_WithPasswordAtTheLimits_CreatesManagerWhoCanLogIn(int length)
+    {
+        await using var db = fixture.CreateContext();
+        Assert.False(await db.Users.AnyAsync(), "This test needs an empty users table.");
+        var password = new string('a', length);
+
+        try
+        {
+            StartApi(password);
+
+            await using var factory = new ApiFactory(fixture.ConnectionString);
+            var response = await factory.CreateClient()
+                .PostAsJsonAsync("/api/auth/login", new { email = Email, password });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        finally
+        {
+            await db.Users.Where(u => u.Email == Email).ExecuteDeleteAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(User.PasswordMinLength - 1)]
+    [InlineData(User.PasswordMaxLength + 1)]
+    public async Task Startup_WithPasswordOutsideTheLimits_DoesNotStartOrCreateManager(int length)
+    {
+        await using var db = fixture.CreateContext();
+        Assert.False(await db.Users.AnyAsync(), "This test needs an empty users table.");
+
+        try
+        {
+            Assert.Throws<InvalidOperationException>(() => StartApi(new string('a', length)));
+
+            Assert.False(await db.Users.AnyAsync());
         }
         finally
         {

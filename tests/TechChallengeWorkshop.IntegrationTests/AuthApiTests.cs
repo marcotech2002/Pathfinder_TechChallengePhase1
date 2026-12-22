@@ -108,6 +108,17 @@ public sealed class AuthApiTests(MySqlIntegrationFixture fixture) : IAsyncLifeti
         Assert.Equal(field, Assert.Single(problem!.Errors).Key);
     }
 
+    [Theory]
+    [InlineData(User.PasswordMaxLength, HttpStatusCode.Unauthorized)]
+    [InlineData(User.PasswordMaxLength + 1, HttpStatusCode.BadRequest)]
+    public async Task Login_ChecksCredentialsOnlyUpToTheMaximumPasswordLength(int length, HttpStatusCode expected)
+    {
+        var response = await _factory.CreateClient()
+            .PostAsJsonAsync(LoginUrl, new { email = _user.Email, password = new string('a', length) });
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     [Fact]
     public async Task ProtectedEndpoint_WithoutToken_ReturnsUnauthorizedProblem()
     {
