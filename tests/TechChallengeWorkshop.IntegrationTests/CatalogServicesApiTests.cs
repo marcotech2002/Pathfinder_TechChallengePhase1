@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using TechChallengeWorkshop.Application.Features.CatalogServices;
 using TechChallengeWorkshop.Domain.Entities;
+using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
 
 namespace TechChallengeWorkshop.IntegrationTests;
 
@@ -30,20 +31,21 @@ public sealed class CatalogServicesApiTests : IDisposable
     [Fact]
     public async Task Post_WithValidData_ReturnsCreatedAndCanBeRetrievedByLocation()
     {
-        var response = await _client.PostAsJsonAsync(Url, new
+        using var response = await _client.PostAsJsonAsync(Url, new
         {
             name = "Troca de óleo",
             description = "Inclui filtro",
             price = 120.50m,
             estimatedTimeInMinutes = 45
         });
-
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var created = await response.Content.ReadFromJsonAsync<CatalogServiceResponse>();
-        Assert.NotNull(created);
+        Guid? createdId = null;
 
         try
         {
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var created = await response.Content.ReadFromJsonAsync<CatalogServiceResponse>();
+            createdId = created?.Id;
+            Assert.NotNull(created);
             Assert.NotNull(response.Headers.Location);
             Assert.EndsWith($"{Url}/{created.Id}", response.Headers.Location.ToString());
 
@@ -55,8 +57,7 @@ public sealed class CatalogServicesApiTests : IDisposable
         }
         finally
         {
-            await using var db = _fixture.CreateContext();
-            await db.CatalogServices.Where(s => s.Id == created.Id).ExecuteDeleteAsync();
+            await DeleteCreatedServiceAsync(response, createdId);
         }
     }
 
@@ -104,27 +105,57 @@ public sealed class CatalogServicesApiTests : IDisposable
     public async Task Post_AtTheLimits_ReturnsCreated(
         int nameLength, int descriptionLength, string price, int estimatedTimeInMinutes)
     {
-        var response = await _client.PostAsJsonAsync(Url, new
+        using var response = await _client.PostAsJsonAsync(Url, new
         {
             name = new string('a', nameLength),
             description = new string('b', descriptionLength),
             price = decimal.Parse(price, CultureInfo.InvariantCulture),
             estimatedTimeInMinutes
         });
+        Guid? createdId = null;
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var created = await response.Content.ReadFromJsonAsync<CatalogServiceResponse>();
+        try
+        {
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var created = await response.Content.ReadFromJsonAsync<CatalogServiceResponse>();
+            createdId = created?.Id;
+            Assert.NotNull(created);
 
-        await using var db = _fixture.CreateContext();
-        Assert.Equal(1, await db.CatalogServices.Where(s => s.Id == created!.Id).ExecuteDeleteAsync());
+            await using var db = _fixture.CreateContext();
+            Assert.Equal(1, await db.CatalogServices.Where(s => s.Id == created.Id).CountAsync());
+        }
+        finally
+        {
+            await DeleteCreatedServiceAsync(response, createdId);
+        }
     }
 
     [Fact]
-    public async Task Get_WithUnknownId_ReturnsNotFound()
+    public async Task Get_WithUnknownId_ReturnsProblemDetailsNotFound()
     {
-        var response = await _client.GetAsync($"{Url}/{Guid.NewGuid()}");
+        using var response = await _client.GetAsync($"{Url}/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(StatusCodes.Status404NotFound, problem?.Status);
+        Assert.Equal("Catalog service not found", problem?.Title);
+    }
+
+    private async Task DeleteCreatedServiceAsync(HttpResponseMessage response, Guid? createdId)
+    {
+        if (createdId is null && response.Headers.Location is { } location)
+        {
+            var lastSegment = location.Segments.LastOrDefault()?.Trim('/');
+            if (Guid.TryParse(lastSegment, out var idFromLocation))
+                createdId = idFromLocation;
+        }
+
+        if (createdId is not Guid id)
+            return;
+
+        await using var db = _fixture.CreateContext();
+        await db.CatalogServices.Where(service => service.Id == id).ExecuteDeleteAsync();
     }
 
     public void Dispose()

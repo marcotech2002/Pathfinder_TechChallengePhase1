@@ -1,9 +1,9 @@
+using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
-using TechChallengeWorkshop.Domain.Exceptions;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
 namespace TechChallengeWorkshop.UnitTests;
@@ -30,12 +30,24 @@ public class CatalogServiceHandlersTests
     }
 
     [Fact]
-    public async Task Create_WithInvalidCommand_DoesNotAddOrCommit()
+    public async Task Create_WithOutOfRangeCommand_DoesNotAddOrCommit()
     {
         var handler = new CreateCatalogServiceHandler(_repository, _unitOfWork);
 
-        await Assert.ThrowsAsync<InvalidCatalogServicePriceException>(
+        await Assert.ThrowsAsync<ValidationException>(
             () => handler.HandleAsync(new("Troca de óleo", null, 0m, 45)));
+
+        Assert.Empty(_repository.Items);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Create_WithExcessPricePrecision_DoesNotAddOrCommit()
+    {
+        var handler = new CreateCatalogServiceHandler(_repository, _unitOfWork);
+
+        await Assert.ThrowsAsync<ValidationException>(
+            () => handler.HandleAsync(new("Troca de óleo", null, 10.999m, 45)));
 
         Assert.Empty(_repository.Items);
         Assert.Equal(0, _unitOfWork.Commits);

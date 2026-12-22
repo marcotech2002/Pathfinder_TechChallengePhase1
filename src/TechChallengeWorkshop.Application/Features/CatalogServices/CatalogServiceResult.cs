@@ -2,14 +2,14 @@ using TechChallengeWorkshop.Domain.Entities;
 
 namespace TechChallengeWorkshop.Application.Features.CatalogServices;
 
-public sealed record CatalogServiceResponse(
+public sealed record CatalogServiceResult(
     Guid Id,
     string Name,
     string? Description,
     decimal Price,
     int EstimatedTimeInMinutes)
 {
-    public static CatalogServiceResponse FromEntity(CatalogService catalogService) => new(
+    public static CatalogServiceResult FromEntity(CatalogService catalogService) => new(
         catalogService.Id,
         catalogService.Name,
         catalogService.Description,

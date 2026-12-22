@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using TechChallengeWorkshop.Application.Features.CatalogServices;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
@@ -9,10 +11,27 @@ public sealed class CreateCatalogServiceHandler(
     ICatalogServiceRepository repository,
     IUnitOfWork unitOfWork)
 {
-    public async Task<CatalogServiceResponse> HandleAsync(
+    public async Task<CatalogServiceResult> HandleAsync(
         CreateCatalogServiceCommand command,
         CancellationToken cancellationToken = default)
     {
+        var validationResults = new List<ValidationResult>();
+        var isValid = Validator.TryValidateObject(
+            command,
+            new ValidationContext(command),
+            validationResults,
+            validateAllProperties: true);
+
+        if (!isValid)
+        {
+            var firstError = validationResults[0];
+            var member = firstError.MemberNames.FirstOrDefault();
+            var message = member is null
+                ? firstError.ErrorMessage
+                : $"{member}: {firstError.ErrorMessage}";
+            throw new ValidationException(message ?? "The command is invalid.");
+        }
+
         var catalogService = new CatalogService(
             command.Name,
             command.Description,
@@ -21,7 +40,6 @@ public sealed class CreateCatalogServiceHandler(
 
         repository.Add(catalogService);
         await unitOfWork.CommitAsync(cancellationToken);
-
-        return CatalogServiceResponse.FromEntity(catalogService);
+        return CatalogServiceResult.FromEntity(catalogService);
     }
 }

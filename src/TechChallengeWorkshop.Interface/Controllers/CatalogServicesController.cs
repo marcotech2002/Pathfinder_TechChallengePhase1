@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using TechChallengeWorkshop.Application.Features.CatalogServices;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
+using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
 
 namespace TechChallengeWorkshop.Interface.Controllers;
 
@@ -15,11 +15,17 @@ public sealed class CatalogServicesController(
     [HttpPost]
     [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    public async Task<IActionResult> Create(
-        CreateCatalogServiceCommand command,
+    public async Task<ActionResult<CatalogServiceResponse>> Create(
+        [FromBody] CreateCatalogServiceRequest request,
         CancellationToken cancellationToken)
     {
-        var response = await createHandler.HandleAsync(command, cancellationToken);
+        var command = new CreateCatalogServiceCommand(
+            request.Name,
+            request.Description,
+            request.Price,
+            request.EstimatedTimeInMinutes);
+        var result = await createHandler.HandleAsync(command, cancellationToken);
+        var response = CatalogServiceResponse.FromResult(result);
 
         return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
     }
@@ -27,10 +33,20 @@ public sealed class CatalogServicesController(
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<CatalogServiceResponse>> GetById(
+        Guid id,
+        CancellationToken cancellationToken)
     {
-        var response = await getByIdHandler.HandleAsync(new GetCatalogServiceByIdQuery(id), cancellationToken);
+        var result = await getByIdHandler.HandleAsync(new GetCatalogServiceByIdQuery(id), cancellationToken);
 
-        return response is null ? NotFound() : Ok(response);
+        if (result is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Catalog service not found",
+                detail: "No catalog service exists with the specified identifier.");
+        }
+
+        return Ok(CatalogServiceResponse.FromResult(result));
     }
 }
