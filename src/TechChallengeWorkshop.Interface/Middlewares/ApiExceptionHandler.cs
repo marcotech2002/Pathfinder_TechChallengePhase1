@@ -56,6 +56,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         await httpContext.Response.WriteAsJsonAsync(
             problem,
             contentType: "application/problem+json",
+            options: null,
             cancellationToken: cancellationToken);
         return true;
     }
