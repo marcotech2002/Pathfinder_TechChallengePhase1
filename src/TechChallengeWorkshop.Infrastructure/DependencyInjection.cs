@@ -1,7 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TechChallengeWorkshop.Application.Interfaces.Repositories;
+using TechChallengeWorkshop.Application.Interfaces.Security;
+using TechChallengeWorkshop.Infrastructure.Identity;
 using TechChallengeWorkshop.Infrastructure.Persistence.Context;
+using TechChallengeWorkshop.Infrastructure.Persistence.Repositories;
 
 namespace TechChallengeWorkshop.Infrastructure
 {
@@ -27,6 +31,17 @@ namespace TechChallengeWorkshop.Infrastructure
             services.AddDbContext<AppDbContext>(options =>
                 options.UseMySQL(connectionString)
                     .UseSnakeCaseNamingConvention());
+
+            services.AddScoped<IUserRepository, UserRepository>();
+
+            services.AddOptions<JwtOptions>()
+                .Bind(configuration.GetSection(JwtOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+            services.AddSingleton(TimeProvider.System);
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
+            services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
+            services.AddHostedService<InitialManagerSeeder>();
 
             return services;
         }
