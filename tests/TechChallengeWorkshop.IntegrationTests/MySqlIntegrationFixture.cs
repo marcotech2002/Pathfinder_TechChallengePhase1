@@ -13,6 +13,8 @@ public sealed class MySqlIntegrationFixture : IAsyncLifetime
 {
     private readonly DbContextOptions<AppDbContext> _options;
 
+    public string ConnectionString { get; }
+
     public MySqlIntegrationFixture()
     {
         var connectionString = Environment.GetEnvironmentVariable("TEST_MYSQL_CONNECTION");
@@ -21,6 +23,8 @@ public sealed class MySqlIntegrationFixture : IAsyncLifetime
             throw new InvalidOperationException(
                 "Set TEST_MYSQL_CONNECTION to a dedicated MySQL test database before running integration tests.");
         }
+
+        ConnectionString = connectionString;
 
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
         optionsBuilder

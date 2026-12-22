@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using TechChallengeWorkshop.Application;
 using TechChallengeWorkshop.Infrastructure;
+using TechChallengeWorkshop.Interface.Extensions;
+using TechChallengeWorkshop.Interface.OpenApi;
 using TechChallengeWorkshop.Infrastructure.Persistence.Context;
 using TechChallengeWorkshop.Interface.Middlewares;
 
@@ -10,8 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Dependency Injection
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddJwtAuthentication();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 // Add services to the container.
 
@@ -31,14 +34,20 @@ builder.Services.AddOpenApi(options =>
         };
         return Task.CompletedTask;
     });
+    options.AddDocumentTransformer<BearerSecurityTransformer>();
+    options.AddOperationTransformer<BearerSecurityTransformer>();
 });
 
 var app = builder.Build();
 app.UseExceptionHandler();
 
+// Gives a ProblemDetails body to responses such as 401 and 404
+app.UseStatusCodePages();
+
+// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 
     app.UseSwaggerUI(options =>
     {
@@ -52,6 +61,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

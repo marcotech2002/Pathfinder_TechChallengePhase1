@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using TechChallengeWorkshop.Application.Features.Auth.Login;
 using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
@@ -12,6 +13,7 @@ namespace TechChallengeWorkshop.Application
         public static IServiceCollection AddApplication(
             this IServiceCollection services)
         {
+            services.AddScoped<LoginHandler>();
             services.AddScoped<CreateCustomerHandler>();
             services.AddScoped<CreateCustomerValidator>();
             services.AddScoped<DeleteCustomerHandler>();
