@@ -22,7 +22,7 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations
 
             builder.Property(s => s.Price)
                 .HasConversion(price => price.Amount, amount => new Money(amount))
-                .HasPrecision(18, 2)
+                .HasPrecision(12, 2)
                 .IsRequired();
 
             builder.Property(s => s.EstimatedTimeInMinutes)
