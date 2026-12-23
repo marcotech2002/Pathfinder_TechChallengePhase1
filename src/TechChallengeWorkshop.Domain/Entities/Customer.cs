@@ -46,7 +46,7 @@ namespace TechChallengeWorkshop.Domain.Entities
         [GeneratedRegex(@"\D")]
         private static partial Regex NonDigitsRegex();
 
-        [GeneratedRegex(@"^\+?[0-9().\s-]+$")]
+        [GeneratedRegex(@"^\+[0-9().\s-]+$")]
         private static partial Regex PhoneInputFormatRegex();
 
         [GeneratedRegex(@"^[^\s@]+@[^\s@]+\.[^\s@]+$")]

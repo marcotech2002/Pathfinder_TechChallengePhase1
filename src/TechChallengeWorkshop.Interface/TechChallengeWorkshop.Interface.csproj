@@ -23,7 +23,6 @@
     <Folder Include="Middlewares\" />
     <Folder Include="Configurations\" />
     <Folder Include="Filters\" />
-    <Folder Include="Extensions\" />
   </ItemGroup>
 
 </Project>

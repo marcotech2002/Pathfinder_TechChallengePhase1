@@ -17,6 +17,7 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Context
         // Tables mapping
         public DbSet<Customer> Customers => Set<Customer>();
         public DbSet<CatalogService> CatalogServices => Set<CatalogService>();
+        public DbSet<User> Users => Set<User>();
 
         /// <summary>
         /// Fluent API for manual table configuration
