@@ -9,8 +9,7 @@ public sealed record CatalogServiceResponse(
     decimal Price,
     int EstimatedTimeInMinutes)
 {
-    public static CatalogServiceResponse FromResult(
-        result) => new(
+    public static CatalogServiceResponse FromResult(CatalogServiceResult result) => new(
         result.Id,
         result.Name,
         result.Description,
