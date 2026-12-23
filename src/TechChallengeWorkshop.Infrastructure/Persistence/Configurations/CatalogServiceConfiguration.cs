@@ -17,6 +17,9 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(CatalogService.NameMaxLength);
 
+            builder.HasIndex(s => s.Name)
+                .IsUnique();
+
             builder.Property(s => s.Description)
                 .HasMaxLength(CatalogService.DescriptionMaxLength);
 

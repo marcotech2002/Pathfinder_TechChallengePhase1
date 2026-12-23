@@ -11,7 +11,7 @@ public sealed class NegativeMoneyException : DomainException
 public sealed class PriceCeilingException : DomainException
 {
     public PriceCeilingException()
-        : base("O valor monetário não pode ser maior que 999.999.999.999,99.") { }
+        : base("O valor monetário não pode ser maior que 9.999.999.999,99.") { }
 }
 
 public sealed class InvalidMoneyPrecisionException : DomainException
