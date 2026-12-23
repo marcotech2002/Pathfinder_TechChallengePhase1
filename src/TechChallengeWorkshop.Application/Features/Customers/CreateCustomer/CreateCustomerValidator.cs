@@ -1,6 +1,4 @@
-﻿using TechChallengeWorkshop.Domain.Enums;
-
-namespace TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
+﻿namespace TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
 
 public sealed class CreateCustomerValidator
 {

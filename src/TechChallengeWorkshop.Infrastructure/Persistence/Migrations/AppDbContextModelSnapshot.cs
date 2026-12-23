@@ -19,6 +19,39 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.CatalogService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("EstimatedTimeInMinutes")
+                        .HasColumnType("int")
+                        .HasColumnName("estimated_time_in_minutes");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_services");
+
+                    b.ToTable("catalog_services", (string)null);
+                });
+
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Customer", b =>
                 {
                     b.Property<Guid>("Id")

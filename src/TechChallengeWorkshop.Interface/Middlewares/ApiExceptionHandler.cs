@@ -1,21 +1,14 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Domain.Common;
 using TechChallengeWorkshop.Domain.Exceptions;
 
 namespace TechChallengeWorkshop.Interface.Middlewares;
 
-public sealed class ApiExceptionHandler : IExceptionHandler
+public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
-    private readonly ILogger<ApiExceptionHandler> _logger;
-
-    public ApiExceptionHandler(ILogger<ApiExceptionHandler> logger)
-    {
-        _logger = logger;
-    }
-
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -82,9 +75,19 @@ public sealed class ApiExceptionHandler : IExceptionHandler
         };
 
         if (status == StatusCodes.Status500InternalServerError)
-            _logger.LogError(exception, "Unhandled API exception. TraceId: {TraceId}", httpContext.TraceIdentifier);
+        {
+            logger.LogError(
+                exception,
+                "Unhandled API exception. TraceId: {TraceId}",
+                httpContext.TraceIdentifier);
+        }
         else
-            _logger.LogInformation("API request rejected with status {StatusCode}. TraceId: {TraceId}", status, httpContext.TraceIdentifier);
+        {
+            logger.LogInformation(
+                "API request rejected with status {StatusCode}. TraceId: {TraceId}",
+                status,
+                httpContext.TraceIdentifier);
+        }
 
         httpContext.Response.StatusCode = status;
         var problem = new ProblemDetails
@@ -96,7 +99,11 @@ public sealed class ApiExceptionHandler : IExceptionHandler
         };
         problem.Extensions["traceId"] = httpContext.TraceIdentifier;
 
-        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
+        await httpContext.Response.WriteAsJsonAsync(
+            problem,
+            contentType: "application/problem+json",
+            options: null,
+            cancellationToken: cancellationToken);
         return true;
     }
 }

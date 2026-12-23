@@ -1,5 +1,4 @@
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
-using TechChallengeWorkshop.Application.Features.Customers;
 
 namespace TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
 

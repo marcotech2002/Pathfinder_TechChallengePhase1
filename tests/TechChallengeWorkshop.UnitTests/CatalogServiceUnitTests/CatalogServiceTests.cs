@@ -1,0 +1,96 @@
+using TechChallengeWorkshop.Domain.Entities;
+using TechChallengeWorkshop.Domain.Exceptions;
+using TechChallengeWorkshop.Domain.ValueObjects;
+
+namespace TechChallengeWorkshop.UnitTests.CatalogServiceUnitTests;
+
+public class CatalogServiceTests
+{
+    private static Money ValidPrice() => new(120.50m);
+
+    [Fact]
+    public void Constructor_WithValidData_CreatesCatalogService()
+    {
+        var service = new CatalogService("  Troca de óleo ", " Inclui filtro ", ValidPrice(), 45);
+
+        Assert.NotEqual(Guid.Empty, service.Id);
+        Assert.Equal("Troca de óleo", service.Name);
+        Assert.Equal("Inclui filtro", service.Description);
+        Assert.Equal(120.50m, service.Price.Amount);
+        Assert.Equal(45, service.EstimatedTimeInMinutes);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Constructor_WithoutDescription_StoresNull(string? description)
+    {
+        var service = new CatalogService("Alinhamento", description, ValidPrice(), 30);
+
+        Assert.Null(service.Description);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Constructor_WithEmptyName_ThrowsEmptyCatalogServiceNameException(string? name)
+    {
+        Assert.Throws<EmptyCatalogServiceNameException>(
+            () => new CatalogService(name!, null, ValidPrice(), 30));
+    }
+
+    [Fact]
+    public void Constructor_WithTextsAtMaximumLength_CreatesCatalogService()
+    {
+        var name = new string('a', CatalogService.NameMaxLength);
+        var description = new string('b', CatalogService.DescriptionMaxLength);
+
+        var service = new CatalogService(name, description, ValidPrice(), 30);
+
+        Assert.Equal(name, service.Name);
+        Assert.Equal(description, service.Description);
+    }
+
+    [Fact]
+    public void Constructor_WithNameTooLong_ThrowsCatalogServiceNameTooLongException()
+    {
+        var name = new string('a', CatalogService.NameMaxLength + 1);
+
+        Assert.Throws<CatalogServiceNameTooLongException>(
+            () => new CatalogService(name, null, ValidPrice(), 30));
+    }
+
+    [Fact]
+    public void Constructor_WithDescriptionTooLong_ThrowsCatalogServiceDescriptionTooLongException()
+    {
+        var description = new string('b', CatalogService.DescriptionMaxLength + 1);
+
+        Assert.Throws<CatalogServiceDescriptionTooLongException>(
+            () => new CatalogService("Alinhamento", description, ValidPrice(), 30));
+    }
+
+    [Fact]
+    public void Constructor_WithZeroPrice_ThrowsInvalidCatalogServicePriceException()
+    {
+        Assert.Throws<InvalidCatalogServicePriceException>(
+            () => new CatalogService("Alinhamento", null, new Money(0), 30));
+    }
+
+    [Fact]
+    public void Constructor_WithNullPrice_ThrowsInvalidCatalogServicePriceException()
+    {
+        Assert.Throws<InvalidCatalogServicePriceException>(
+            () => new CatalogService("Alinhamento", null, null!, 30));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Constructor_WithInvalidEstimatedTime_ThrowsInvalidCatalogServiceEstimatedTimeException(int minutes)
+    {
+        Assert.Throws<InvalidCatalogServiceEstimatedTimeException>(
+            () => new CatalogService("Alinhamento", null, ValidPrice(), minutes));
+    }
+}

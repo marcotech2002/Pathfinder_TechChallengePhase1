@@ -2,9 +2,8 @@ using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
-using TechChallengeWorkshop.Domain.Exceptions;
 using TechChallengeWorkshop.Domain.Enums;
-using TechChallengeWorkshop.Domain.ValueObjects;
+using TechChallengeWorkshop.Domain.Exceptions;
 
 namespace TechChallengeWorkshop.UnitTests.CustomerUnitTests;
 

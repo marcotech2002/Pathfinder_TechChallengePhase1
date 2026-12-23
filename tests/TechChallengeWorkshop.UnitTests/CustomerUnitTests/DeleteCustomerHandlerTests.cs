@@ -2,7 +2,6 @@ using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
-using TechChallengeWorkshop.Domain.ValueObjects;
 
 namespace TechChallengeWorkshop.UnitTests.CustomerUnitTests;
 
