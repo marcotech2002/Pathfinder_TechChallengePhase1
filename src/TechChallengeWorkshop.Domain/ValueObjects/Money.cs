@@ -10,6 +10,7 @@ public sealed record Money
     public Money(decimal amount)
     {
         if (amount < 0) throw new NegativeMoneyException();
+        if (amount > 999999999999.99) throw new PriceCeilingException();
         if (decimal.Round(amount, 2) != amount) throw new InvalidMoneyPrecisionException();
 
         Amount = amount;
