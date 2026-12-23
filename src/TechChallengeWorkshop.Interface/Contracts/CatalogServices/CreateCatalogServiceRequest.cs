@@ -11,7 +11,7 @@ public sealed record CreateCatalogServiceRequest(
     [StringLength(CatalogService.DescriptionMaxLength, ErrorMessage = "A descrição deve ter no máximo {1} caracteres.")]
     string? Description,
 
-    [Range(typeof(decimal), "0.01", "9999999999999999.99",
+    [Range(typeof(decimal), "0.01", "999999999999.99",
         ParseLimitsInInvariantCulture = true,
         ConvertValueInInvariantCulture = true,
         ErrorMessage = "O preço deve ser maior que zero e menor ou igual a 9.999.999.999.999.999,99.")]
