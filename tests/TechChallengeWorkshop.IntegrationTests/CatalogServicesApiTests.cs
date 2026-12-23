@@ -2,9 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
@@ -17,23 +15,35 @@ public sealed class CatalogServicesApiTests : IDisposable
     private const string Url = "/api/catalog-services";
 
     private readonly MySqlIntegrationFixture _fixture;
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly ApiFactory _factory;
     private readonly HttpClient _client;
 
     public CatalogServicesApiTests(MySqlIntegrationFixture fixture)
     {
         _fixture = fixture;
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.UseSetting("ConnectionStrings:DefaultConnection", fixture.ConnectionString));
-        _client = _factory.CreateClient();
+        _factory = new ApiFactory(fixture.ConnectionString);
+        _client = _factory.CreateAuthenticatedClient();
+    }
+
+    [Fact]
+    public async Task Requests_WithoutToken_ReturnUnauthorized()
+    {
+        using var anonymous = _factory.CreateClient();
+
+        using var post = await anonymous.PostAsJsonAsync(Url, new { name = "Sem token", price = 10m, estimatedTimeInMinutes = 10 });
+        using var get = await anonymous.GetAsync($"{Url}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, post.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
     }
 
     [Fact]
     public async Task Post_WithValidData_ReturnsCreatedAndCanBeRetrievedByLocation()
     {
+        var name = $"Troca de óleo {Guid.NewGuid():N}";
         using var response = await _client.PostAsJsonAsync(Url, new
         {
-            name = "Troca de óleo",
+            name,
             description = "Inclui filtro",
             price = 120.50m,
             estimatedTimeInMinutes = 45
@@ -52,7 +62,7 @@ public sealed class CatalogServicesApiTests : IDisposable
             var retrieved = await _client.GetFromJsonAsync<CatalogServiceResponse>(response.Headers.Location);
 
             Assert.Equal(created, retrieved);
-            Assert.Equal("Troca de óleo", retrieved!.Name);
+            Assert.Equal(name, retrieved!.Name);
             Assert.Equal(120.50m, retrieved.Price);
         }
         finally
@@ -82,7 +92,7 @@ public sealed class CatalogServicesApiTests : IDisposable
     [Theory]
     [InlineData(CatalogService.NameMaxLength + 1, 0, "100", "Name")]
     [InlineData(1, CatalogService.DescriptionMaxLength + 1, "100", "Description")]
-    [InlineData(1, 0, "10000000000000000", "Price")]
+    [InlineData(1, 0, "10000000000", "Price")]
     public async Task Post_AboveMaximumLimits_ReturnsBadRequestNamingTheField(
         int nameLength, int descriptionLength, string price, string invalidField)
     {
@@ -101,7 +111,7 @@ public sealed class CatalogServicesApiTests : IDisposable
 
     [Theory]
     [InlineData(1, 0, "0.01", 1)]
-    [InlineData(CatalogService.NameMaxLength, CatalogService.DescriptionMaxLength, "9999999999999999.99", int.MaxValue)]
+    [InlineData(CatalogService.NameMaxLength, CatalogService.DescriptionMaxLength, "9999999999.99", int.MaxValue)]
     public async Task Post_AtTheLimits_ReturnsCreated(
         int nameLength, int descriptionLength, string price, int estimatedTimeInMinutes)
     {
@@ -127,6 +137,31 @@ public sealed class CatalogServicesApiTests : IDisposable
         finally
         {
             await DeleteCreatedServiceAsync(response, createdId);
+        }
+    }
+
+    [Fact]
+    public async Task Post_WithDuplicateName_ReturnsConflict()
+    {
+        var name = $"Balanceamento {Guid.NewGuid():N}";
+        var body = new { name, price = 80m, estimatedTimeInMinutes = 20 };
+        using var first = await _client.PostAsJsonAsync(Url, body);
+
+        try
+        {
+            Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
+            using var second = await _client.PostAsJsonAsync(Url, body);
+
+            Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+            Assert.Equal("application/problem+json", second.Content.Headers.ContentType?.MediaType);
+            var problem = await second.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal("Já existe um serviço com este nome.", problem?.Detail);
+        }
+        finally
+        {
+            await using var db = _fixture.CreateContext();
+            await db.CatalogServices.Where(s => s.Name == name).ExecuteDeleteAsync();
         }
     }
 

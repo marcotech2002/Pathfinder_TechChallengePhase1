@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Domain.Common;
 
 namespace TechChallengeWorkshop.Interface.Middlewares;
@@ -18,6 +19,10 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                 StatusCodes.Status400BadRequest,
                 "Validation failed",
                 "One or more fields are invalid."),
+            ConflictException conflict => (
+                StatusCodes.Status409Conflict,
+                "Conflict",
+                conflict.Message),
             DomainException => (
                 StatusCodes.Status400BadRequest,
                 "Invalid request",

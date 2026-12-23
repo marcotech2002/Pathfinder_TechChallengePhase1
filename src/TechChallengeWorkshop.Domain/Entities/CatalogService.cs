@@ -7,7 +7,7 @@ namespace TechChallengeWorkshop.Domain.Entities
     // Named CatalogService because "Service" already means Domain/Application Service in DDD
     public class CatalogService : Entity
     {
-        public const int NameMaxLength = 150;
+        public const int NameMaxLength = 120;
         public const int DescriptionMaxLength = 500;
 
         public string Name { get; private set; } = null!;

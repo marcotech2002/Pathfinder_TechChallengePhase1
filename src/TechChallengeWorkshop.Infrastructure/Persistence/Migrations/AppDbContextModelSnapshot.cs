@@ -37,17 +37,21 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("varchar(150)")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
                         .HasColumnName("name");
 
                     b.Property<decimal>("Price")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
                         .HasColumnName("price");
 
                     b.HasKey("Id")
                         .HasName("pk_catalog_services");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_catalog_services_name");
 
                     b.ToTable("catalog_services", (string)null);
                 });

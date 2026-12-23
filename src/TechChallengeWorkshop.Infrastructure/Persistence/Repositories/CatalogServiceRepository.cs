@@ -9,6 +9,9 @@ public sealed class CatalogServiceRepository(AppDbContext context) : ICatalogSer
 {
     public void Add(CatalogService catalogService) => context.CatalogServices.Add(catalogService);
 
+    public Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default) =>
+        context.CatalogServices.AnyAsync(s => s.Name == name, cancellationToken);
+
     public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.CatalogServices.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 }

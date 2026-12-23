@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.CatalogServices;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
@@ -37,6 +38,9 @@ public sealed class CreateCatalogServiceHandler(
             command.Description,
             new Money(command.Price),
             command.EstimatedTimeInMinutes);
+
+        if (await repository.ExistsByNameAsync(catalogService.Name, cancellationToken))
+            throw new ConflictException("Já existe um serviço com este nome.");
 
         repository.Add(catalogService);
         await unitOfWork.CommitAsync(cancellationToken);
