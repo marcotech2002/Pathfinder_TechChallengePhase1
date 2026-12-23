@@ -3,7 +3,7 @@ namespace TechChallengeWorkshop.Application.Exceptions;
 public sealed class CustomerHasDependenciesException : Exception
 {
     public CustomerHasDependenciesException()
-        : base("The customer cannot be deleted because related records exist.")
+        : base("O cliente não pode ser excluído porque existem registros relacionados.")
     {
     }
 }

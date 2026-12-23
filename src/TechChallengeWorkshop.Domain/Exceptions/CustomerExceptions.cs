@@ -5,35 +5,35 @@ namespace TechChallengeWorkshop.Domain.Exceptions;
 public sealed class EmptyCustomerNameException : DomainException
 {
     public EmptyCustomerNameException()
-        : base("The customer name cannot be empty or null.") { }
+        : base("O nome do cliente não pode estar vazio ou ser nulo.") { }
 }
 
 public sealed class NullCustomerDocumentException : DomainException
 {
     public NullCustomerDocumentException()
-        : base("The client document cannot be null.") { }
+        : base("O documento do cliente não pode ser nulo.") { }
 }
 
 public sealed class EmptyCustomerPhoneException : DomainException
 {
     public EmptyCustomerPhoneException()
-        : base("The customer's phone number cannot be empty or null.") { }
+        : base("O número de telefone do cliente não pode estar vazio ou ser nulo.") { }
 }
 
 public sealed class InvalidCustomerPhoneException : DomainException
 {
     public InvalidCustomerPhoneException()
-        : base("The customer's phone number is invalid.") { }
+        : base("O número de telefone do cliente é inválido.") { }
 }
 
 public sealed class EmptyCustomerEmailException : DomainException
 {
     public EmptyCustomerEmailException()
-        : base("The customer's email cannot be empty or null.") { }
+        : base("O e-mail do cliente não pode estar vazio ou ser nulo.") { }
 }
 
 public sealed class InvalidCustomerEmailException : DomainException
 {
     public InvalidCustomerEmailException()
-        : base("The customer's email is invalid.") { }
+        : base("O e-mail do cliente é inválido.") { }
 }

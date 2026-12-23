@@ -9,23 +9,23 @@ public sealed class CreateCustomerValidator
         var errors = new List<string>();
 
         if (string.IsNullOrWhiteSpace(command.Name))
-            errors.Add("Customer name is required.");
+            errors.Add("O nome do cliente é obrigatório.");
         else if (command.Name.Length > 150)
-            errors.Add("Customer name cannot exceed 150 characters.");
+            errors.Add("O nome do cliente não pode exceder 150 caracteres.");
 
         if (!Enum.IsDefined(command.DocumentType))
-            errors.Add("Document type is invalid.");
+            errors.Add("O tipo do documento é inválido.");
 
         if (string.IsNullOrWhiteSpace(command.DocumentNumber))
-            errors.Add("Document number is required.");
+            errors.Add("O número do documento é obrigatório.");
 
         if (string.IsNullOrWhiteSpace(command.Phone))
-            errors.Add("Phone is required.");
+            errors.Add("O telefone é obrigatório.");
 
         if (string.IsNullOrWhiteSpace(command.Email))
-            errors.Add("Email is required.");
+            errors.Add("O e-mail é obrigatório.");
         else if (command.Email.Length > 254)
-            errors.Add("Email cannot exceed 254 characters.");
+            errors.Add("O e-mail não pode exceder 254 caracteres.");
 
         return errors;
     }

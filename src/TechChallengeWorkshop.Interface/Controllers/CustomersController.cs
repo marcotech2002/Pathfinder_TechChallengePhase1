@@ -1,15 +1,18 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomers;
 using TechChallengeWorkshop.Application.Features.Customers.UpdateCustomer;
+using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.Customers;
 
 namespace TechChallengeWorkshop.Interface.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = $"{nameof(UserRoleEnum.Attendant)},{nameof(UserRoleEnum.Manager)}")]
 public sealed class CustomersController : ControllerBase
 {
     private readonly CreateCustomerHandler _createCustomerHandler;
