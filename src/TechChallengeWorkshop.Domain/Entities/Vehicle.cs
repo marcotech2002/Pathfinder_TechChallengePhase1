@@ -2,40 +2,89 @@ using System.Text.RegularExpressions;
 using TechChallengeWorkshop.Domain.Common;
 using TechChallengeWorkshop.Domain.Exceptions;
 using TechChallengeWorkshop.Domain.ValueObjects;
+using TechChallengeWorkshop.Domain.Entities;
 
 namespace TechChallengeWorkshop.Domain.Entities
 {
     public partial class Vehicle : Entity
     {
-        public string LicensePlate { get; private set; } = null!;
+        public Guid CustomerId { get; private set; }
+
+        public Plate LicensePlate { get; private set; } = null!;
+
         public string Model { get; private set; } = null!;
+
         public string Manufacturer { get; private set; } = null!;
+
         public int Year { get; private set; }
+
         public DateTime RegistrationDate { get; private set; }
+
         private Vehicle()
         {
         }
-        public Vehicle(string licensePlate, string model, string manufacturer, int year)
+
+        public Vehicle(Guid customerId, Plate licensePlate, string model,string manufacturer, int year)
         {
-            if (string.IsNullOrWhiteSpace(licensePlate)) throw new EmptyVehicleLicensePlateException();
-            if (!IsValidLicensePlate(licensePlate)) throw new InvalidVehicleLicensePlateException();
-            if (string.IsNullOrWhiteSpace(model)) throw new EmptyVehicleModelException();
-            if (string.IsNullOrWhiteSpace(manufacturer)) throw new EmptyVehicleManufacturerException();
-            if (year < 1886 || year > DateTime.UtcNow.Year + 1) throw new InvalidVehicleYearException();
-            LicensePlate = licensePlate.ToUpperInvariant();
-            Model = model;
-            Manufacturer = manufacturer;
+            if (customerId == Guid.Empty)
+            {
+                throw new ArgumentException(
+                    "O identificador do cliente é obrigatório.",
+                    nameof(customerId));
+            }
+
+            ArgumentNullException.ThrowIfNull(licensePlate);
+
+            if (string.IsNullOrWhiteSpace(model))
+            {
+                throw new EmptyVehicleModelException();
+            }
+
+            if (string.IsNullOrWhiteSpace(manufacturer))
+            {
+                throw new EmptyVehicleManufacturerException();
+            }
+
+            if (year < 1886 || year > DateTime.UtcNow.Year + 1)
+            {
+                throw new InvalidVehicleYearException();
+            }
+
+            CustomerId = customerId;
+            LicensePlate = licensePlate;
+            Model = model.Trim();
+            Manufacturer = manufacturer.Trim();
             Year = year;
             RegistrationDate = DateTime.UtcNow;
         }
-        private static bool IsValidLicensePlate(string licensePlate)
+
+        public void Update(
+            Plate licensePlate,
+            string model,
+            string manufacturer,
+            int year)
         {
-            var normalizedLicensePlate = NonAlphanumericRegex().Replace(licensePlate, string.Empty).ToUpperInvariant();
-            return LicensePlateFormatRegex().IsMatch(normalizedLicensePlate);
+            ArgumentNullException.ThrowIfNull(licensePlate);
+
+            if (string.IsNullOrWhiteSpace(model))
+            {
+                throw new EmptyVehicleModelException();
+            }
+
+            if (string.IsNullOrWhiteSpace(manufacturer))
+            {
+                throw new EmptyVehicleManufacturerException();
+            }
+
+            if (year < 1886 || year > DateTime.UtcNow.Year + 1)
+            {
+                throw new InvalidVehicleYearException();
+            }
+
+            LicensePlate = licensePlate;
+            Model = model.Trim();
+            Manufacturer = manufacturer.Trim();
+            Year = year;
         }
-        [GeneratedRegex(@"[^A-Za-z0-9]")]
-        private static partial Regex NonAlphanumericRegex();
-        [GeneratedRegex(@"^[A-Z]{3}[0-9]{4}$")]
-        private static partial Regex LicensePlateFormatRegex();
     }
 }

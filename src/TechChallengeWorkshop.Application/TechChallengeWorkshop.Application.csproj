@@ -14,7 +14,6 @@
     <Folder Include="Behaviors\" />
     <Folder Include="Common\" />
     <Folder Include="Interfaces\ExternalServices\" />
-    <Folder Include="Interfaces\Repositories\" />
   </ItemGroup>
 
   <ItemGroup>

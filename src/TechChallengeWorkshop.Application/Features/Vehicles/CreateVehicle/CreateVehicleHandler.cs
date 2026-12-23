@@ -11,13 +11,12 @@ namespace TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle
         {
             var vehicle = new Vehicle(
                 command.CustomerId,
-                command.LicensePlate,
-                command.Brand,
+                new Plate(command.LicensePlate),
                 command.Model,
-                command.Year,
-                command.CustomerId);
+                command.Brand,
+                command.Year);
             await vehicleRepository.AddAsync(vehicle, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
             return new CreateVehicleResponse(vehicle.Id);
         }
     }

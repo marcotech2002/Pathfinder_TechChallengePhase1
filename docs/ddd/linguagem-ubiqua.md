@@ -14,7 +14,7 @@ Termos usados pela oficina, pela documentação DDD e pelo código. O mesmo term
 | Documento | CPF (pessoa física) ou CNPJ (pessoa jurídica) com dígitos verificadores válidos. | `Documento` |
 | Veículo | Automóvel do cliente, identificado pela placa, com marca, modelo e ano. | `Veiculo` |
 | Placa | Identificação do veículo no padrão antigo (AAA-9999) ou Mercosul (AAA9A99). | `Placa` |
-| Serviço | Trabalho do catálogo da oficina (ex.: troca de óleo, alinhamento), com preço e tempo estimado. | `Servico` |
+| Serviço | Trabalho do catálogo da oficina (ex.: troca de óleo, alinhamento), com preço e tempo estimado. No código, chama-se `CatalogService` porque "service" já tem outro significado no DDD (serviço de domínio e serviço de aplicação). | `CatalogService` |
 | Peça | Componente substituído no veículo (ex.: filtro, pastilha de freio). Controlado em estoque. | `PecaInsumo` (tipo `PECA`) |
 | Insumo | Material consumido durante o serviço (ex.: óleo, fluido, graxa). Controlado em estoque. | `PecaInsumo` (tipo `INSUMO`) |
 | Item de serviço | Serviço incluído em uma OS, com o preço do momento da inclusão. | `ItemServico` |
@@ -44,9 +44,10 @@ Termos usados pela oficina, pela documentação DDD e pelo código. O mesmo term
 | Tempo de execução | Intervalo entre o início e o fim da execução de uma OS. | `PeriodoExecucao` |
 | Tempo médio de execução | Média dos tempos de execução das OS finalizadas, por serviço e geral. | `TempoMedioExecucao` |
 | Entrega | Devolução do veículo ao cliente. Encerra a OS. | status `ENTREGUE` |
-| Atendente | Funcionário que recebe o cliente, abre a OS e registra a entrega. | perfil `ATENDENTE` |
-| Mecânico | Funcionário que faz o diagnóstico e executa os serviços. | perfil `MECANICO` |
-| Gestor | Responsável pelos cadastros, pelo estoque e pelo acompanhamento das métricas. | perfil `ADMIN` |
+| Usuário | Conta de um funcionário para acessar as APIs administrativas, com e-mail, senha protegida por hash e um perfil: Atendente, Mecânico ou Gestor. Um usuário inativo não consegue entrar. O cliente não tem usuário. | `User` |
+| Atendente | Funcionário que recebe o cliente, abre a OS e registra a entrega. | perfil `Attendant` |
+| Mecânico | Funcionário que faz o diagnóstico e executa os serviços. | perfil `Mechanic` |
+| Gestor | Responsável pelos cadastros, pelo estoque e pelo acompanhamento das métricas. | perfil `Manager` |
 
 ## Termos que NÃO usamos (e o termo correto)
 

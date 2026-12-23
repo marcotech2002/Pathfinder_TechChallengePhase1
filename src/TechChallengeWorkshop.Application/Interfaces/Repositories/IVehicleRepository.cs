@@ -5,10 +5,21 @@ namespace TechChallengeWorkshop.Application.Interfaces.Repositories
 {
     public interface IVehicleRepository
     {
-        Task<Vehicle> GetByLicensePlateAsync(string licensePlate);
-        Task<Vehicle> GetByIdAsync(Guid id);
-        Task<IEnumerable<Vehicle>> GetAllAsync(CancellationToken cancellationToken);
-        Task AddAsync(Vehicle vehicle);
-        Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
+        Task<Vehicle?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default);
+
+        Task<Vehicle?> GetByLicensePlateAsync(
+            string licensePlate,
+            CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<Vehicle>> GetAllAsync(
+            CancellationToken cancellationToken = default);
+
+        Task AddAsync(
+            Vehicle vehicle,
+            CancellationToken cancellationToken = default);
+
+        void Delete(Vehicle vehicle);
     }
 }

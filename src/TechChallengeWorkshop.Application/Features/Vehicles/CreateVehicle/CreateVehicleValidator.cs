@@ -2,7 +2,7 @@
 
 namespace TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle
 {
-    internal class CreateVehicleValidator
+    public sealed class CreateVehicleValidator
     {
         public static void Validate(CreateVehicleCommand command)
         {

@@ -4,27 +4,20 @@ using TechChallengeWorkshop.Application.Interfaces.Repositories;
 
 namespace TechChallengeWorkshop.Application.Features.Vehicles.GetVehicles
 {
-    internal class GetVehiclesHandler
+    public sealed class GetVehiclesHandler
     {
         private readonly IVehicleRepository _vehicleRepository;
         public GetVehiclesHandler(IVehicleRepository vehicleRepository)
         {
             _vehicleRepository = vehicleRepository;
         }
-        public async Task<IEnumerable<Vehicle>> Handle(CancellationToken cancellationToken)
+        public async Task<IReadOnlyList<VehicleResult>> HandleAsync(CancellationToken cancellationToken = default)
         {
             var vehicles = await _vehicleRepository.GetAllAsync(cancellationToken);
-            if (vehicles == null || !vehicles.Any())
-                return Task.FromResult<VehicleResult?>(null);
 
-            return new VehicleResult(
-                vehicles.Id,
-                vehicles.CustomerId,
-                vehicles.LicensePlate,
-                vehicles.Brand,
-                vehicles.Model,
-                vehicles.Year
-            );
+            return vehicles
+                .Select(VehicleResult.FromEntity)
+                .ToArray();
         }
     }
 }
