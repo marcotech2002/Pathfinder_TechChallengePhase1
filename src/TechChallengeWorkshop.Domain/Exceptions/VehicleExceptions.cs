@@ -4,10 +4,7 @@ namespace TechChallengeWorkshop.Domain.Exceptions
 {
     public class VehicleNotFoundException : DomainException
     {
-        public VehicleNotFoundException(Guid vehicleId)
-            : base($"O veículo de ID '{vehicleId}' não foi encontrado.")
-        {
-        }
+        public VehicleNotFoundException(Guid vehicleId) : base($"O veículo de ID '{vehicleId}' não foi encontrado.")
     }
 
     public class CustomerNotIdentifiedException : DomainException
