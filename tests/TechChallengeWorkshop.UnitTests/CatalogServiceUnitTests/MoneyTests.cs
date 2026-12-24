@@ -1,7 +1,7 @@
 using TechChallengeWorkshop.Domain.Exceptions;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.CatalogServiceUnitTests;
 
 public class MoneyTests
 {

@@ -3,7 +3,7 @@ using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Domain.Exceptions;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.CustomerUnitTests;
 
 public class CustomerTests
 {
@@ -33,16 +33,53 @@ public class CustomerTests
     }
 
     [Fact]
-    public void Constructor_WithMaximumE164Length_StoresPlusAndFifteenDigits()
+    public void Constructor_WithBrazilianMobileNumber_StoresNormalizedE164Phone()
     {
         var customer = new Customer(
             "Jason",
             ValidDocument(),
-            "+123456789012345",
+            "+55 (16) 99992-1156",
             "jason@example.com");
 
-        Assert.Equal("+123456789012345", customer.Phone);
-        Assert.Equal(16, customer.Phone.Length);
+        Assert.Equal("+5516999921156", customer.Phone);
+        Assert.Equal(14, customer.Phone.Length);
+    }
+
+    [Fact]
+    public void Constructor_WithInternationalNumber_StoresCountryCallingCode()
+    {
+        var customer = new Customer(
+            "Jason",
+            ValidDocument(),
+            "+1 (202) 555-0123",
+            "jason@example.com");
+
+        Assert.Equal("+12025550123", customer.Phone);
+    }
+
+    [Fact]
+    public void UpdateDetails_ChangesEditableDataAndPreservesIdAndRegistrationDate()
+    {
+        var customer = new Customer(
+            "Jason",
+            ValidDocument(),
+            "+5516987654321",
+            "jason@example.com");
+        var id = customer.Id;
+        var registrationDate = customer.RegistrationDate;
+
+        customer.UpdateDetails(
+            "Ana",
+            new Document("11144477735", DocumentTypeEnum.CPF),
+            "+5511999999999",
+            "ana@example.com");
+
+        Assert.Equal(id, customer.Id);
+        Assert.Equal(registrationDate, customer.RegistrationDate);
+        Assert.Equal("Ana", customer.Name);
+        Assert.Equal("11144477735", customer.Document.Number);
+        Assert.Equal("+5511999999999", customer.Phone);
+        Assert.Equal("ana@example.com", customer.Email);
     }
 
     [Theory]
@@ -78,6 +115,10 @@ public class CustomerTests
     [InlineData("1234567890123456")]
     [InlineData("+55ABC16987654321")]
     [InlineData("+5516+987654321")]
+    [InlineData("(16) 99992-1156")]
+    [InlineData("55 (16) 99992-1156")]
+    [InlineData("+1234567")]
+    [InlineData("+0 (16) 99992-1156")]
     public void Constructor_WithInvalidPhone_ThrowsInvalidCustomerPhoneException(string phone)
     {
         Assert.Throws<InvalidCustomerPhoneException>(

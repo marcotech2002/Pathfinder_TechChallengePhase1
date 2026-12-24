@@ -159,8 +159,8 @@ The repository is expected to follow a clear and organized structure:
 ### Prerequisites
 
 - Docker Desktop with Docker Compose v2 enabled.
-- .NET 10 SDK to run `dotnet` commands and tests outside containers.
-- `dotnet-ef` 10.0.16 to create or apply migrations from the terminal.
+- .NET 10 SDK to run tests and Entity Framework commands outside containers. It is not required to start the application with Docker Compose.
+- `dotnet-ef` 10.0.16 only if you need to create migrations from the host.
 
 Check the installed tools with:
 
@@ -168,19 +168,18 @@ Check the installed tools with:
 docker --version
 docker compose version
 dotnet --version
+```
+
+To check `dotnet-ef` when you plan to use EF Core tools:
+
+```powershell
 dotnet ef --version
 ```
 
-If `dotnet-ef` is not installed, install the version compatible with the EF Core version used by the project:
+If the tool is not installed, install the version compatible with the EF Core version used by the project:
 
 ```powershell
 dotnet tool install --global dotnet-ef --version 10.0.16
-```
-
-If it is already installed, update it:
-
-```powershell
-dotnet tool update --global dotnet-ef --version 10.0.16
 ```
 
 ### Configure local environment variables
@@ -212,31 +211,15 @@ Edit `.env` and set local credentials. Compose uses these variables to create th
 
 The MySQL port mapping is `MYSQL_PORT:3306`. Tools running on Windows connect to `localhost:3307` by default. The API inside Compose uses the hostname `mysql` and the internal port `3306`.
 
-### Create or update the database schema
+### Database schema and migrations
 
-The MySQL container creates the database defined by `MYSQL_DATABASE` when the volume is initialized for the first time. Apply the application migrations before relying on the tables.
+The MySQL container creates the database defined by `MYSQL_DATABASE` when the volume is initialized for the first time. In the default Compose configuration, the API runs in the `Development` environment and applies pending Entity Framework Core migrations automatically during startup.
 
-Start only MySQL first:
+Compose waits for MySQL to pass its health check before starting the API. The API then runs `Database.MigrateAsync()`, creating or updating the schema before it handles requests. Starting the project with Docker Compose does not require the .NET SDK or `dotnet-ef` on the host.
 
-```powershell
-docker compose up -d mysql
-docker compose ps
-```
+No separate `dotnet ef database update` command is needed for the normal Docker Compose workflow. Follow the startup steps below to launch MySQL and the API together.
 
-Wait until the `mysql` service is healthy. Then apply migrations from Windows. Replace the password with the value of `MYSQL_PASSWORD` in `.env`:
-
-```powershell
-$env:ConnectionStrings__DefaultConnection = "Server=localhost;Port=3307;Database=techchallenge_workshop;User=workshop;Password=YOUR_PASSWORD;"
-
-dotnet ef database update `
-  --project .\src\TechChallengeWorkshop.Infrastructure `
-  --startup-project .\src\TechChallengeWorkshop.Interface `
-  --context AppDbContext
-```
-
-If you changed `MYSQL_DATABASE` or `MYSQL_USER`, use the corresponding values from `.env` in the connection string. `dotnet ef` run directly on Windows does not load `.env`; set the environment variable in PowerShell as shown above. It remains set only for the current window.
-
-To create a migration after changing the model, run:
+To create a migration after changing the model, install `dotnet-ef` and run:
 
 ```powershell
 dotnet ef migrations add MigrationName `
@@ -246,11 +229,11 @@ dotnet ef migrations add MigrationName `
   --output-dir Persistence\Migrations
 ```
 
-Review and commit the generated files before applying the migration to shared environments.
+Review and commit the generated files before applying the migration to shared environments. The Compose startup migration is enabled only in `Development`; production deployments should apply migrations through a controlled release step.
 
 ### Start and stop the application
 
-After applying migrations, start the API and database:
+Copy `.env.example` to `.env`, configure local credentials, and start the API and database. Pending migrations are applied automatically when the API starts in Development.
 
 ```powershell
 docker compose up --build -d
@@ -357,4 +340,4 @@ The fixture applies migrations to the test database. Integration tests insert cu
 - **Port 3307 is in use:** change `MYSQL_PORT` in `.env` to another free port. The service's internal port and the port used by the API inside Compose remain `3306`.
 - **Credentials or database changed after first initialization:** MySQL applies `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` when the volume is initialized. Editing `.env` does not automatically change existing users or databases. Update them in MySQL or recreate the volume. `docker compose down -v` deletes the data.
 - **API cannot connect to the database:** check `docker compose ps`, wait for the MySQL health check, and confirm the API connection string uses `Server=mysql;Port=3306` inside the Docker network.
-- **`dotnet ef` cannot find the context:** run the commands from the repository root and keep the `--project`, `--startup-project`, and `--context AppDbContext` options shown above.
+- **`dotnet ef` cannot find the context:** this affects host-side EF Core tooling only. Run the commands from the repository root and keep the `--project`, `--startup-project`, and `--context AppDbContext` options shown above. It is not required for the Docker Compose startup flow.

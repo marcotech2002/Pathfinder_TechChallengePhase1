@@ -1,10 +1,11 @@
-using System.Globalization;
-using System.Net;
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
 using TechChallengeWorkshop.Domain.Entities;
+using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
 
 namespace TechChallengeWorkshop.IntegrationTests;
@@ -35,6 +36,48 @@ public sealed class CatalogServicesApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, post.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(UserRoleEnum.Attendant)]
+    [InlineData(UserRoleEnum.Mechanic)]
+    public async Task NonManagerProfiles_CanReadTheCatalogButCannotCreate(UserRoleEnum role)
+    {
+        var name = $"Sem permissão {Guid.NewGuid():N}";
+        using var client = _factory.CreateAuthenticatedClient(role);
+
+        using var post = await client.PostAsJsonAsync(Url, new { name, price = 10m, estimatedTimeInMinutes = 10 });
+        using var get = await client.GetAsync($"{Url}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+
+        await using var db = _fixture.CreateContext();
+        Assert.False(await db.CatalogServices.AnyAsync(s => s.Name == name));
+    }
+
+    [Fact]
+    public async Task NonManagerProfiles_CanReadAServiceCreatedByTheManager()
+    {
+        var name = $"Leitura {Guid.NewGuid():N}";
+        using var post = await _client.PostAsJsonAsync(Url, new { name, price = 10m, estimatedTimeInMinutes = 10 });
+
+        try
+        {
+            Assert.Equal(HttpStatusCode.Created, post.StatusCode);
+
+            foreach (var role in new[] { UserRoleEnum.Attendant, UserRoleEnum.Mechanic })
+            {
+                using var reader = _factory.CreateAuthenticatedClient(role);
+                using var get = await reader.GetAsync(post.Headers.Location);
+                Assert.Equal(HttpStatusCode.OK, get.StatusCode);
+            }
+        }
+        finally
+        {
+            await using var db = _fixture.CreateContext();
+            await db.CatalogServices.Where(s => s.Name == name).ExecuteDeleteAsync();
+        }
     }
 
     [Fact]

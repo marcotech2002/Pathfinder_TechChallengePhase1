@@ -2,7 +2,7 @@ using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Domain.Exceptions;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.UserUnitTests;
 
 public class UserTests
 {

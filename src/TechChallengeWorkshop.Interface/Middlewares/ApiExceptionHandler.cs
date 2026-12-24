@@ -15,18 +15,18 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
     {
         var (status, title, detail) = exception switch
         {
-            ValidationException => (
+            ValidationException validation => (
                 StatusCodes.Status400BadRequest,
                 "Validation failed",
-                "One or more fields are invalid."),
+                validation.Message),
             ConflictException conflict => (
                 StatusCodes.Status409Conflict,
                 "Conflict",
                 conflict.Message),
-            DomainException => (
+            DomainException domain => (
                 StatusCodes.Status400BadRequest,
-                "Invalid request",
-                "The submitted data violates a business rule."),
+                "Validation failed",
+                domain.Message),
             _ => (
                 StatusCodes.Status500InternalServerError,
                 "Internal server error",

@@ -1,8 +1,7 @@
-using System.Net;
-using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Net;
+using System.Net.Http.Json;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Infrastructure.Identity;

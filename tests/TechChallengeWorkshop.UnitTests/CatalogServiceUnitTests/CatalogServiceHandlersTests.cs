@@ -7,7 +7,7 @@ using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.CatalogServiceUnitTests;
 
 public class CatalogServiceHandlersTests
 {

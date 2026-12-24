@@ -1,4 +1,3 @@
-using TechChallengeWorkshop.Application.Features.CatalogServices;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 
 namespace TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
