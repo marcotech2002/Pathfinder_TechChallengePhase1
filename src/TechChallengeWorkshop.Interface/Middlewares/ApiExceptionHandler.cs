@@ -59,10 +59,6 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
                 StatusCodes.Status400BadRequest,
                 "Validation failed",
                 "Document number is invalid for the selected document type."),
-            ValidationException => (
-                StatusCodes.Status400BadRequest,
-                "Validation failed",
-                "One or more fields are invalid."),
             ConflictException conflict => (
                 StatusCodes.Status409Conflict,
                 "Conflict",
