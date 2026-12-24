@@ -14,7 +14,8 @@ public sealed class CatalogServicePersistenceTests(MySqlIntegrationFixture fixtu
     [InlineData(null)]
     public async Task CatalogService_AfterCommit_CanBeReadBackById(string? description)
     {
-        var catalogService = new CatalogService("Troca de óleo", description, new Money(120.50m), 45);
+        var name = $"Troca de óleo {Guid.NewGuid():N}";
+        var catalogService = new CatalogService(name, description, new Money(120.50m), 45);
 
         try
         {
@@ -23,7 +24,7 @@ public sealed class CatalogServicePersistenceTests(MySqlIntegrationFixture fixtu
             var reloaded = await FindAsync(catalogService.Id);
 
             Assert.NotNull(reloaded);
-            Assert.Equal("Troca de óleo", reloaded.Name);
+            Assert.Equal(name, reloaded.Name);
             Assert.Equal(description, reloaded.Description);
             Assert.Equal(new Money(120.50m), reloaded.Price);
             Assert.Equal(45, reloaded.EstimatedTimeInMinutes);
@@ -81,6 +82,45 @@ public sealed class CatalogServicePersistenceTests(MySqlIntegrationFixture fixtu
         }
     }
 
+    [Fact]
+    public async Task CommitAsync_WithDuplicateName_IsRejectedByUniqueIndex()
+    {
+        var existing = NewCatalogService();
+        var duplicate = new CatalogService(existing.Name, null, new Money(50m), 15);
+
+        try
+        {
+            await SaveAsync(existing);
+
+            await Assert.ThrowsAsync<DbUpdateException>(() => SaveAsync(duplicate));
+            Assert.Null(await FindAsync(duplicate.Id));
+        }
+        finally
+        {
+            await DeleteAsync(existing.Id, duplicate.Id);
+        }
+    }
+
+    [Fact]
+    public async Task ExistsByNameAsync_ReturnsWhetherTheNameIsTaken()
+    {
+        var catalogService = NewCatalogService();
+
+        try
+        {
+            await SaveAsync(catalogService);
+
+            await using var db = fixture.CreateContext();
+            var repository = new CatalogServiceRepository(db);
+            Assert.True(await repository.ExistsByNameAsync(catalogService.Name));
+            Assert.False(await repository.ExistsByNameAsync($"Inexistente {Guid.NewGuid():N}"));
+        }
+        finally
+        {
+            await DeleteAsync(catalogService.Id);
+        }
+    }
+
     private async Task SaveAsync(CatalogService catalogService)
     {
         await using var db = fixture.CreateContext();
@@ -101,5 +141,5 @@ public sealed class CatalogServicePersistenceTests(MySqlIntegrationFixture fixtu
     }
 
     private static CatalogService NewCatalogService() =>
-        new("Alinhamento", null, new Money(90m), 30);
+        new($"Alinhamento {Guid.NewGuid():N}", null, new Money(90m), 30);
 }

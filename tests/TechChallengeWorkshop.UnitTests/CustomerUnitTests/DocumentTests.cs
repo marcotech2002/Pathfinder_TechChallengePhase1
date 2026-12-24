@@ -2,7 +2,7 @@ using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Domain.Exceptions;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.CustomerUnitTests;
 
 public class DocumentTests
 {
@@ -34,9 +34,12 @@ public class DocumentTests
     [InlineData("52998224724", DocumentTypeEnum.CPF)]
     [InlineData("11111111111", DocumentTypeEnum.CPF)]
     [InlineData("1234567890", DocumentTypeEnum.CPF)]
+    [InlineData("abc52998224725", DocumentTypeEnum.CPF)]
+    [InlineData("529.982.247 25", DocumentTypeEnum.CPF)]
     [InlineData("11222333000180", DocumentTypeEnum.CNPJ)]
     [InlineData("00000000000000", DocumentTypeEnum.CNPJ)]
     [InlineData("1122233300018", DocumentTypeEnum.CNPJ)]
+    [InlineData("abc11222333000181", DocumentTypeEnum.CNPJ)]
     public void Constructor_WithInvalidNumber_ThrowsInvalidDocumentNumberException(
         string number,
         DocumentTypeEnum type)

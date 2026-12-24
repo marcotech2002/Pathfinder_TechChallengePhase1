@@ -1,7 +1,7 @@
 using TechChallengeWorkshop.Domain.Exceptions;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.CatalogServiceUnitTests;
 
 public class MoneyTests
 {
@@ -10,6 +10,7 @@ public class MoneyTests
     [InlineData("0.01")]
     [InlineData("120.50")]
     [InlineData("120.500")]
+    [InlineData("9999999999.99")]
     public void Constructor_WithValidAmount_CreatesMoney(string input)
     {
         var amount = decimal.Parse(input, System.Globalization.CultureInfo.InvariantCulture);
@@ -21,6 +22,12 @@ public class MoneyTests
     public void Constructor_WithNegativeAmount_ThrowsNegativeMoneyException()
     {
         Assert.Throws<NegativeMoneyException>(() => new Money(-0.01m));
+    }
+
+    [Fact]
+    public void Constructor_AboveMaxAmount_ThrowsPriceCeilingException()
+    {
+        Assert.Throws<PriceCeilingException>(() => new Money(Money.MaxAmount + 0.01m));
     }
 
     [Fact]

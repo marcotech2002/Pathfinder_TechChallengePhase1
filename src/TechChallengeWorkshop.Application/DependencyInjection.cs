@@ -1,11 +1,17 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using TechChallengeWorkshop.Application.Features.Auth.Login;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
-using TechChallengeWorkshop.Application.Features.Auth.Login;
+using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
+using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
+using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
+using TechChallengeWorkshop.Application.Features.Customers.GetCustomers;
+using TechChallengeWorkshop.Application.Features.Customers.UpdateCustomer;
 using TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle;
-using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicleById;
 using TechChallengeWorkshop.Application.Features.Vehicles.DeleteVehicle;
+using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicleById;
 using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicles;
+using TechChallengeWorkshop.Application.Features.Vehicles.UpdateVehicle;
 
 namespace TechChallengeWorkshop.Application
 {
@@ -17,6 +23,12 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<CreateCatalogServiceHandler>();
             services.AddScoped<GetCatalogServiceByIdHandler>();
             services.AddScoped<LoginHandler>();
+            services.AddScoped<CreateCustomerHandler>();
+            services.AddScoped<CreateCustomerValidator>();
+            services.AddScoped<DeleteCustomerHandler>();
+            services.AddScoped<GetCustomerByIdHandler>();
+            services.AddScoped<GetCustomersHandler>();
+            services.AddScoped<UpdateCustomerHandler>();
             services.AddScoped<CreateVehicleHandler>();
             services.AddScoped<GetVehicleByIdHandler>();
             services.AddScoped<GetVehiclesHandler>();

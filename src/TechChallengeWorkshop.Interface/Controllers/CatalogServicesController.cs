@@ -1,19 +1,25 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
+using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
 
 namespace TechChallengeWorkshop.Interface.Controllers;
 
 [ApiController]
 [Route("api/catalog-services")]
+// Every signed-in profile reads the catalog (the fallback policy requires login);
+// only the manager creates or edits services: mark each write action with the Manager role
 public sealed class CatalogServicesController(
     CreateCatalogServiceHandler createHandler,
     GetCatalogServiceByIdHandler getByIdHandler) : ControllerBase
 {
     [HttpPost]
+    [Authorize(Roles = nameof(UserRoleEnum.Manager))]
     [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<CatalogServiceResponse>> Create(
         [FromBody] CreateCatalogServiceRequest request,
         CancellationToken cancellationToken)

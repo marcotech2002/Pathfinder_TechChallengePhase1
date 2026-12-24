@@ -6,7 +6,7 @@ namespace TechChallengeWorkshop.Domain.Exceptions;
 public sealed class EmptyDocumentException : DomainException
 {
     public EmptyDocumentException()
-        : base("O número do documento não pode ser vazio ou nulo.") { }
+        : base("O número do documento não pode estar vazio nem ser nulo.") { }
 }
 
 public sealed class InvalidDocumentTypeException : DomainException
@@ -21,7 +21,7 @@ public sealed class InvalidDocumentNumberException : DomainException
     public DocumentTypeEnum DocumentType { get; }
 
     public InvalidDocumentNumberException(string attemptedNumber, DocumentTypeEnum documentType)
-        : base($"O número '{attemptedNumber}' não é um {documentType} válido.")
+        : base($"O número '{attemptedNumber}' não é um(a) {documentType} válido(a).")
     {
         AttemptedNumber = attemptedNumber;
         DocumentType = documentType;

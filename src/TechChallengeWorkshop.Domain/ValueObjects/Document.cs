@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Domain.Exceptions;
 
@@ -13,6 +13,16 @@ public sealed partial record Document
     {
         if (string.IsNullOrWhiteSpace(number))
             throw new EmptyDocumentException();
+
+        var hasValidInputFormat = type switch
+        {
+            DocumentTypeEnum.CPF => CpfInputFormatRegex().IsMatch(number),
+            DocumentTypeEnum.CNPJ => CnpjInputFormatRegex().IsMatch(number),
+            _ => throw new InvalidDocumentTypeException(type)
+        };
+
+        if (!hasValidInputFormat)
+            throw new InvalidDocumentNumberException(number, type);
 
         var digitsOnly = NonDigitsRegex().Replace(number, string.Empty);
 
@@ -85,8 +95,14 @@ public sealed partial record Document
     [GeneratedRegex(@"^\d{11}$")]
     private static partial Regex CpfFormatRegex();
 
+    [GeneratedRegex(@"^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$")]
+    private static partial Regex CpfInputFormatRegex();
+
     [GeneratedRegex(@"^\d{14}$")]
     private static partial Regex CnpjFormatRegex();
+
+    [GeneratedRegex(@"^(?:\d{14}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2})$")]
+    private static partial Regex CnpjInputFormatRegex();
 
     [GeneratedRegex(@"^(\d)\1+$")]
     private static partial Regex AllDigitsEqualRegex();

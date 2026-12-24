@@ -1,6 +1,6 @@
+using Microsoft.IdentityModel.Tokens;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
-using Microsoft.IdentityModel.Tokens;
 
 namespace TechChallengeWorkshop.Infrastructure.Identity;
 

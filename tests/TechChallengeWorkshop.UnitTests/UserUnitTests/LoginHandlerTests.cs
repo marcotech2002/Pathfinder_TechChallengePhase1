@@ -4,7 +4,7 @@ using TechChallengeWorkshop.Application.Interfaces.Security;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.UserUnitTests;
 
 public class LoginHandlerTests
 {

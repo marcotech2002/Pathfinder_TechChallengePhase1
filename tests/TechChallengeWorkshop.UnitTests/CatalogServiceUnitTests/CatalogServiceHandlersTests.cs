@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 using TechChallengeWorkshop.Application.Interfaces;
@@ -6,7 +7,7 @@ using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
-namespace TechChallengeWorkshop.UnitTests;
+namespace TechChallengeWorkshop.UnitTests.CatalogServiceUnitTests;
 
 public class CatalogServiceHandlersTests
 {
@@ -54,6 +55,19 @@ public class CatalogServiceHandlersTests
     }
 
     [Fact]
+    public async Task Create_WithExistingName_ThrowsConflictAndDoesNotAddOrCommit()
+    {
+        _repository.Add(new CatalogService("Troca de óleo", null, new Money(90m), 30));
+        var handler = new CreateCatalogServiceHandler(_repository, _unitOfWork);
+
+        await Assert.ThrowsAsync<ConflictException>(
+            () => handler.HandleAsync(new("  Troca de óleo  ", null, 120m, 45)));
+
+        Assert.Single(_repository.Items);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
     public async Task GetById_WithExistingId_ReturnsCatalogService()
     {
         var existing = new CatalogService("Alinhamento", null, new Money(90m), 30);
@@ -77,6 +91,9 @@ public class CatalogServiceHandlersTests
         public List<CatalogService> Items { get; } = [];
 
         public void Add(CatalogService catalogService) => Items.Add(catalogService);
+
+        public Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Any(s => s.Name == name));
 
         public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
