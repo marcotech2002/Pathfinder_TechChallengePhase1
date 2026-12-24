@@ -14,7 +14,7 @@ public sealed record VehicleResult(
         vehicle.Id,
         vehicle.CustomerId,
         vehicle.LicensePlate.Number,
-        vehicle.Manufacturer,
+        vehicle.Brand,
         vehicle.Model,
         vehicle.Year);
 }

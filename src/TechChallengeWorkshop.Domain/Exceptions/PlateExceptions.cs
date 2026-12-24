@@ -4,10 +4,12 @@ namespace TechChallengeWorkshop.Domain.Exceptions;
 
 public sealed class EmptyPlateException : DomainException
 {
-    public EmptyPlateException : base("O número da placa do veículo é obrigatório.")
+    public EmptyPlateException()
+        : base("O nÃºmero da placa do veÃ­culo Ã© obrigatÃ³rio.") { }
 }
 
 public sealed class InvalidPlateException : DomainException
 {
-    public InvalidPlateException : base("O número da placa informado não é válido.")
+    public InvalidPlateException()
+        : base("O nÃºmero da placa informado nÃ£o Ã© vÃ¡lido. Use o formato ABC1234 ou ABC1D23.") { }
 }

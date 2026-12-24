@@ -16,7 +16,7 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.16")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.CatalogService", b =>
@@ -138,6 +138,52 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)")
+                        .HasColumnName("brand");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("LicensePlate")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("varchar(7)")
+                        .HasColumnName("license_plate");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)")
+                        .HasColumnName("model");
+
+                    b.Property<short>("Year")
+                        .HasColumnType("smallint")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicles");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_vehicles_customer_id");
+
+                    b.HasIndex("LicensePlate")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Vehicles_LicensePlate");
+
+                    b.ToTable("vehicles", (string)null);
+                });
+
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Customer", b =>
                 {
                     b.OwnsOne("TechChallengeWorkshop.Domain.ValueObjects.Document", "Document", b1 =>
@@ -171,6 +217,16 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Document")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Vehicle", b =>
+                {
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicles_customers_customer_id");
                 });
 #pragma warning restore 612, 618
         }

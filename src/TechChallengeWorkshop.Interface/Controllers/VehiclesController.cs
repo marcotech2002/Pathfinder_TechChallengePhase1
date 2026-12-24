@@ -1,13 +1,17 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.DeleteVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicleById;
 using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicles;
 using TechChallengeWorkshop.Application.Features.Vehicles.UpdateVehicle;
+using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.Vehicles;
 
 namespace TechChallengeWorkshop.Interface.Controllers;
 
+// Every profile reads vehicles (the mechanic needs them to work on the service order),
+// but only the front desk profiles register, change or remove them
 [ApiController]
 [Route("api/vehicles")]
 public sealed class VehiclesController(
@@ -17,37 +21,33 @@ public sealed class VehiclesController(
     UpdateVehicleHandler updateHandler,
     DeleteVehicleHandler deleteHandler) : ControllerBase
 {
+    private const string FrontDeskRoles = $"{nameof(UserRoleEnum.Attendant)},{nameof(UserRoleEnum.Manager)}";
+
     [HttpPost]
+    [Authorize(Roles = FrontDeskRoles)]
     [ProducesResponseType<VehicleResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<VehicleResponse>> Create(
         [FromBody] CreateVehicleRequest request,
         CancellationToken cancellationToken)
     {
-        if (request.CustomerId == Guid.Empty)
-        {
-            ModelState.AddModelError(nameof(request.CustomerId), "O ID do cliente é obrigatório.");
-            return ValidationProblem(ModelState);
-        }
-
         var result = await createHandler.HandleAsync(
             new CreateVehicleCommand(
-                request.CustomerId,
+                request.CustomerId!.Value,
+                request.LicensePlate,
                 request.Brand,
                 request.Model,
-                request.Year,
-                request.LicensePlate),
+                request.Year),
             cancellationToken);
+        var response = VehicleResponse.FromResult(result);
 
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = result.Id },
-            new { id = result.Id });
+        return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
     }
 
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<VehicleResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<VehicleResponse>>> GetAll(
-        CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<VehicleResponse>>> GetAll(CancellationToken cancellationToken)
     {
         var results = await getAllHandler.HandleAsync(cancellationToken);
 
@@ -56,57 +56,45 @@ public sealed class VehiclesController(
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<VehicleResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<VehicleResponse>> GetById(
-        Guid id,
-        CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<VehicleResponse>> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await getByIdHandler.HandleAsync(id, cancellationToken);
 
-        if (result is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(VehicleResponse.FromResult(result));
+        return result is null ? VehicleNotFound() : Ok(VehicleResponse.FromResult(result));
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = FrontDeskRoles)]
     [ProducesResponseType<VehicleResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<VehicleResponse>> Update(
         Guid id,
         [FromBody] UpdateVehicleRequest request,
         CancellationToken cancellationToken)
     {
         var result = await updateHandler.HandleAsync(
-            id,
-            new UpdateVehicleCommand(
-                request.LicensePlate,
-                request.Brand,
-                request.Model,
-                request.Year),
+            new UpdateVehicleCommand(id, request.LicensePlate, request.Brand, request.Model, request.Year),
             cancellationToken);
 
-        if (result is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(VehicleResponse.FromResult(result));
+        return result is null ? VehicleNotFound() : Ok(VehicleResponse.FromResult(result));
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = FrontDeskRoles)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(
-        Guid id,
-        CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var deleted = await deleteHandler.HandleAsync(id, cancellationToken);
 
-        return deleted
-            ? NoContent()
-            : NotFound();
+        return deleted ? NoContent() : VehicleNotFound();
     }
+
+    private ObjectResult VehicleNotFound() => Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "Vehicle not found",
+        detail: "No vehicle exists with the specified identifier.");
 }

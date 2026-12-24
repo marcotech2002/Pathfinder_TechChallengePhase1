@@ -5,6 +5,8 @@ using TechChallengeWorkshop.Domain.ValueObjects;
 
 namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations;
 
+// Matches table "veiculo" in the ERD: placa VARCHAR(7) UK, marca VARCHAR(60),
+// modelo VARCHAR(80), ano SMALLINT, id_cliente FK
 public sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
 {
     public void Configure(EntityTypeBuilder<Vehicle> builder)
@@ -20,28 +22,27 @@ public sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
             .HasConversion(
                 plate => plate.Number,
                 number => new Plate(number))
-            .HasColumnName("license_plate")
-            .HasMaxLength(8)
+            .HasMaxLength(Plate.Length)
             .IsRequired();
 
         builder.HasIndex(vehicle => vehicle.LicensePlate)
             .IsUnique()
             .HasDatabaseName("UX_Vehicles_LicensePlate");
 
-        builder.Property(vehicle => vehicle.Model)
-            .HasMaxLength(100)
+        builder.Property(vehicle => vehicle.Brand)
+            .HasMaxLength(Vehicle.BrandMaxLength)
             .IsRequired();
 
-        builder.Property(vehicle => vehicle.Manufacturer)
-            .HasMaxLength(100)
+        builder.Property(vehicle => vehicle.Model)
+            .HasMaxLength(Vehicle.ModelMaxLength)
             .IsRequired();
 
         builder.Property(vehicle => vehicle.Year)
+            .HasConversion<short>()
+            .HasColumnType("smallint")
             .IsRequired();
 
-        builder.Property(vehicle => vehicle.RegistrationDate)
-            .IsRequired();
-
+        // Restrict: a customer with vehicles cannot be deleted (CustomerHasDependenciesException, HTTP 409)
         builder.HasOne<Customer>()
             .WithMany()
             .HasForeignKey(vehicle => vehicle.CustomerId)
