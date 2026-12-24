@@ -9,14 +9,17 @@ namespace TechChallengeWorkshop.Interface.Controllers;
 
 [ApiController]
 [Route("api/catalog-services")]
-[Authorize(Roles = $"{nameof(UserRoleEnum.Manager)}")]
+// The attendant reads the catalog to build service orders; only the manager maintains it
+[Authorize(Roles = $"{nameof(UserRoleEnum.Attendant)},{nameof(UserRoleEnum.Manager)}")]
 public sealed class CatalogServicesController(
     CreateCatalogServiceHandler createHandler,
     GetCatalogServiceByIdHandler getByIdHandler) : ControllerBase
 {
     [HttpPost]
+    [Authorize(Roles = nameof(UserRoleEnum.Manager))]
     [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<CatalogServiceResponse>> Create(
         [FromBody] CreateCatalogServiceRequest request,
         CancellationToken cancellationToken)

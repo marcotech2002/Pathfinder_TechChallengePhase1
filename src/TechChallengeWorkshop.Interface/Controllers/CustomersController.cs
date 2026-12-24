@@ -11,7 +11,7 @@ using TechChallengeWorkshop.Interface.Contracts.Customers;
 namespace TechChallengeWorkshop.Interface.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/customers")]
 [Authorize(Roles = $"{nameof(UserRoleEnum.Attendant)},{nameof(UserRoleEnum.Manager)}")]
 public sealed class CustomersController : ControllerBase
 {
@@ -51,8 +51,8 @@ public sealed class CustomersController : ControllerBase
     [EndpointSummary("Create a customer")]
     [EndpointDescription("Registers a customer and returns its stable identifier.")]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<CustomerResponse>> Create(
         [FromBody] CreateCustomerRequest request,
         CancellationToken cancellationToken)
@@ -77,14 +77,14 @@ public sealed class CustomersController : ControllerBase
     [EndpointSummary("Get a customer by ID")]
     [EndpointDescription("Returns a customer using its stable identifier.")]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<CustomerResponse>> GetById(
         Guid id,
         CancellationToken cancellationToken)
     {
         var result = await _getCustomerByIdHandler.Handle(id, cancellationToken);
         if (result is null)
-            return NotFound();
+            return CustomerNotFound();
 
         return Ok(ToResponse(result));
     }
@@ -93,9 +93,9 @@ public sealed class CustomersController : ControllerBase
     [EndpointSummary("Update a customer by ID")]
     [EndpointDescription("Replaces all editable customer data while preserving its identifier and registration date.")]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<CustomerResponse>> Update(
         Guid id,
         [FromBody] UpdateCustomerRequest request,
@@ -111,7 +111,7 @@ public sealed class CustomersController : ControllerBase
 
         var result = await _updateCustomerHandler.Handle(command, cancellationToken);
         if (result is null)
-            return NotFound();
+            return CustomerNotFound();
 
         return Ok(ToResponse(result));
     }
@@ -120,19 +120,24 @@ public sealed class CustomersController : ControllerBase
     [EndpointSummary("Delete a customer by ID")]
     [EndpointDescription("Delete a customer using its stable identifier.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)
     {
         var deleted = await _deleteCustomerHandler.Handle(id, cancellationToken);
         if (!deleted)
-            return NotFound();
+            return CustomerNotFound();
 
         return NoContent();
     }
+
+    private ObjectResult CustomerNotFound() => Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "Customer not found",
+        detail: "No customer exists with the specified identifier.");
 
     private static CustomerResponse ToResponse(
         TechChallengeWorkshop.Application.Features.Customers.CustomerResult result) => new(

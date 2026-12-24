@@ -15,7 +15,6 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddJwtAuthentication();
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 // Add services to the container.
 
@@ -44,9 +43,6 @@ app.UseExceptionHandler();
 
 // Gives a ProblemDetails body to responses such as 401 and 404
 app.UseStatusCodePages();
-
-// Configure the HTTP request pipeline.
-app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

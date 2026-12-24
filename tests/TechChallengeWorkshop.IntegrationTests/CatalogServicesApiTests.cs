@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using TechChallengeWorkshop.Domain.Entities;
+using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
 
 namespace TechChallengeWorkshop.IntegrationTests;
@@ -35,6 +36,28 @@ public sealed class CatalogServicesApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, post.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
+    }
+
+    [Fact]
+    public async Task Attendant_CanReadTheCatalogButCannotCreate()
+    {
+        using var attendant = _factory.CreateAuthenticatedClient(UserRoleEnum.Attendant);
+
+        using var post = await attendant.PostAsJsonAsync(Url, new { name = $"Atendente {Guid.NewGuid():N}", price = 10m, estimatedTimeInMinutes = 10 });
+        using var get = await attendant.GetAsync($"{Url}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+    }
+
+    [Fact]
+    public async Task Mechanic_CannotAccessTheCatalog()
+    {
+        using var mechanic = _factory.CreateAuthenticatedClient(UserRoleEnum.Mechanic);
+
+        using var get = await mechanic.GetAsync($"{Url}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, get.StatusCode);
     }
 
     [Fact]
