@@ -9,8 +9,8 @@ namespace TechChallengeWorkshop.Interface.Controllers;
 
 [ApiController]
 [Route("api/catalog-services")]
-// The attendant reads the catalog to build service orders; only the manager maintains it
-[Authorize(Roles = $"{nameof(UserRoleEnum.Attendant)},{nameof(UserRoleEnum.Manager)}")]
+// Every signed-in profile reads the catalog (the fallback policy requires login);
+// only the manager creates or edits services: mark each write action with the Manager role
 public sealed class CatalogServicesController(
     CreateCatalogServiceHandler createHandler,
     GetCatalogServiceByIdHandler getByIdHandler) : ControllerBase

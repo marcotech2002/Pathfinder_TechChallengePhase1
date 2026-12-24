@@ -38,26 +38,46 @@ public sealed class CatalogServicesApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
     }
 
-    [Fact]
-    public async Task Attendant_CanReadTheCatalogButCannotCreate()
+    [Theory]
+    [InlineData(UserRoleEnum.Attendant)]
+    [InlineData(UserRoleEnum.Mechanic)]
+    public async Task NonManagerProfiles_CanReadTheCatalogButCannotCreate(UserRoleEnum role)
     {
-        using var attendant = _factory.CreateAuthenticatedClient(UserRoleEnum.Attendant);
+        var name = $"Sem permissão {Guid.NewGuid():N}";
+        using var client = _factory.CreateAuthenticatedClient(role);
 
-        using var post = await attendant.PostAsJsonAsync(Url, new { name = $"Atendente {Guid.NewGuid():N}", price = 10m, estimatedTimeInMinutes = 10 });
-        using var get = await attendant.GetAsync($"{Url}/{Guid.NewGuid()}");
+        using var post = await client.PostAsJsonAsync(Url, new { name, price = 10m, estimatedTimeInMinutes = 10 });
+        using var get = await client.GetAsync($"{Url}/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+
+        await using var db = _fixture.CreateContext();
+        Assert.False(await db.CatalogServices.AnyAsync(s => s.Name == name));
     }
 
     [Fact]
-    public async Task Mechanic_CannotAccessTheCatalog()
+    public async Task NonManagerProfiles_CanReadAServiceCreatedByTheManager()
     {
-        using var mechanic = _factory.CreateAuthenticatedClient(UserRoleEnum.Mechanic);
+        var name = $"Leitura {Guid.NewGuid():N}";
+        using var post = await _client.PostAsJsonAsync(Url, new { name, price = 10m, estimatedTimeInMinutes = 10 });
 
-        using var get = await mechanic.GetAsync($"{Url}/{Guid.NewGuid()}");
+        try
+        {
+            Assert.Equal(HttpStatusCode.Created, post.StatusCode);
 
-        Assert.Equal(HttpStatusCode.Forbidden, get.StatusCode);
+            foreach (var role in new[] { UserRoleEnum.Attendant, UserRoleEnum.Mechanic })
+            {
+                using var reader = _factory.CreateAuthenticatedClient(role);
+                using var get = await reader.GetAsync(post.Headers.Location);
+                Assert.Equal(HttpStatusCode.OK, get.StatusCode);
+            }
+        }
+        finally
+        {
+            await using var db = _fixture.CreateContext();
+            await db.CatalogServices.Where(s => s.Name == name).ExecuteDeleteAsync();
+        }
     }
 
     [Fact]
