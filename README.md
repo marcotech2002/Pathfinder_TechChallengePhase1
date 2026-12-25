@@ -160,7 +160,7 @@ The repository is expected to follow a clear and organized structure:
 
 - Docker Desktop with Docker Compose v2 enabled.
 - .NET 10 SDK to run tests and Entity Framework commands outside containers. It is not required to start the application with Docker Compose.
-- `dotnet-ef` 10.0.16 only if you need to create migrations from the host.
+- `dotnet-ef` 10.0.12 only if you need to create migrations from the host.
 
 Check the installed tools with:
 
@@ -176,10 +176,16 @@ To check `dotnet-ef` when you plan to use EF Core tools:
 dotnet ef --version
 ```
 
-If the tool is not installed, install the version compatible with the EF Core version used by the project:
+The project uses EF Core 10.0.12, the version required by `MySql.EntityFrameworkCore` 10.0.12. If the tool is not installed, install the matching version:
 
 ```powershell
-dotnet tool install --global dotnet-ef --version 10.0.16
+dotnet tool install --global dotnet-ef --version 10.0.12
+```
+
+If another version is already installed, switch to the project's version:
+
+```powershell
+dotnet tool update --global dotnet-ef --version 10.0.12 --allow-downgrade
 ```
 
 ### Configure local environment variables
