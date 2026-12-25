@@ -186,6 +186,9 @@ public class VehicleHandlersTests
             return Task.FromResult(Items.SingleOrDefault(c => c.Id == id));
         }
 
+        public Task<Customer?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<bool> ExistsByDocumentAsync(
             DocumentTypeEnum documentType,
             string documentNumber,
