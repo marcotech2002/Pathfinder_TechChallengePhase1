@@ -13,5 +13,11 @@ public sealed class CatalogServiceRepository(AppDbContext context) : ICatalogSer
         context.CatalogServices.AnyAsync(s => s.Name == name, cancellationToken);
 
     public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        context.CatalogServices.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+        context.CatalogServices.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<CatalogService>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        await context.CatalogServices
+            .AsNoTracking()
+            .OrderBy(s => s.Name)
+            .ToListAsync(cancellationToken);
 }

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
+using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
@@ -86,6 +87,26 @@ public class CatalogServiceHandlersTests
         Assert.Null(await new GetCatalogServiceByIdHandler(_repository).HandleAsync(new(Guid.NewGuid())));
     }
 
+    [Fact]
+    public async Task GetAll_ReturnsEveryServiceWithItsData()
+    {
+        _repository.Add(new CatalogService("Alinhamento", "Com balanceamento", new Money(90m), 30));
+        _repository.Add(new CatalogService("Troca de óleo", null, new Money(120.50m), 45));
+
+        var response = await new GetCatalogServicesHandler(_repository).HandleAsync(new());
+
+        Assert.Equal(
+            [("Alinhamento", "Com balanceamento", 90m, 30), ("Troca de óleo", (string?)null, 120.50m, 45)],
+            response.Select(s => (s.Name, s.Description, s.Price, s.EstimatedTimeInMinutes)));
+        Assert.Equal(_repository.Items.Select(s => s.Id), response.Select(s => s.Id));
+    }
+
+    [Fact]
+    public async Task GetAll_WithEmptyCatalog_ReturnsEmptyList()
+    {
+        Assert.Empty(await new GetCatalogServicesHandler(_repository).HandleAsync(new()));
+    }
+
     private sealed class FakeRepository : ICatalogServiceRepository
     {
         public List<CatalogService> Items { get; } = [];
@@ -97,6 +118,9 @@ public class CatalogServiceHandlersTests
 
         public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+
+        public Task<IReadOnlyList<CatalogService>> GetAllAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<CatalogService>>(Items.ToList());
     }
 
     private sealed class FakeUnitOfWork : IUnitOfWork
