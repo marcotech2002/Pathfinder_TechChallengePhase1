@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TechChallengeWorkshop.Application.Features.Auth.Login;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
+using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
 using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
@@ -22,6 +23,7 @@ namespace TechChallengeWorkshop.Application
         {
             services.AddScoped<CreateCatalogServiceHandler>();
             services.AddScoped<GetCatalogServiceByIdHandler>();
+            services.AddScoped<GetCatalogServicesHandler>();
             services.AddScoped<LoginHandler>();
             services.AddScoped<CreateCustomerHandler>();
             services.AddScoped<CreateCustomerValidator>();
