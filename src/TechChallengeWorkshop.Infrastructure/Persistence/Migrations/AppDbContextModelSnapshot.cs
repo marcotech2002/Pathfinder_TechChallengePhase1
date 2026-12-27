@@ -95,6 +95,48 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                     b.ToTable("customers", (string)null);
                 });
 
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("opened_at");
+
+                    b.Property<Guid>("ResponsibleId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("responsible_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_orders");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_service_orders_customer_id");
+
+                    b.HasIndex("ResponsibleId")
+                        .HasDatabaseName("ix_service_orders_responsible_id");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_service_orders_vehicle_id");
+
+                    b.ToTable("service_orders", (string)null);
+                });
+
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -217,6 +259,30 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Document")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrder", b =>
+                {
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_orders_customers_customer_id");
+
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsibleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_orders_users_responsible_id");
+
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_orders_vehicles_vehicle_id");
                 });
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Vehicle", b =>
