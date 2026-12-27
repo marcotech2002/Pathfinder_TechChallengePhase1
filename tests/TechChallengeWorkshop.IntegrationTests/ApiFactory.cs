@@ -21,9 +21,11 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
         builder.UseSetting("InitialManager:Email", "");
     }
 
-    public HttpClient CreateAuthenticatedClient(UserRoleEnum role = UserRoleEnum.Manager)
+    public HttpClient CreateAuthenticatedClient(UserRoleEnum role = UserRoleEnum.Manager) =>
+        CreateAuthenticatedClient(new User("Test User", "test@oficina.com", "unused", role));
+
+    public HttpClient CreateAuthenticatedClient(User user)
     {
-        var user = new User("Test User", "test@oficina.com", "unused", role);
         var token = Services.GetRequiredService<IAccessTokenGenerator>().Generate(user);
 
         var client = CreateClient();

@@ -1,0 +1,270 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TechChallengeWorkshop.Application.Exceptions;
+using TechChallengeWorkshop.Domain.Entities;
+using TechChallengeWorkshop.Domain.Enums;
+using TechChallengeWorkshop.Domain.ValueObjects;
+using TechChallengeWorkshop.Infrastructure.Persistence.Repositories;
+using TechChallengeWorkshop.Interface.Contracts.ServiceOrders;
+
+namespace TechChallengeWorkshop.IntegrationTests;
+
+[Collection(MySqlIntegrationCollection.Name)]
+public sealed class ServiceOrdersApiTests : IAsyncLifetime
+{
+    private const string Url = "/api/service-orders";
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly MySqlIntegrationFixture _fixture;
+    private readonly ApiFactory _factory;
+    private readonly HttpClient _client;
+    private readonly User _attendant = NewUser(UserRoleEnum.Attendant);
+    private readonly Customer _customer = NewCustomer();
+    private readonly Customer _otherCustomer = NewCustomer();
+    private readonly Vehicle _vehicle;
+
+    public ServiceOrdersApiTests(MySqlIntegrationFixture fixture)
+    {
+        _fixture = fixture;
+        _factory = new ApiFactory(fixture.ConnectionString);
+        _client = _factory.CreateAuthenticatedClient(_attendant);
+        _vehicle = new Vehicle(_customer.Id, new Plate(NewPlate()), "Fiat", "Uno", 2010);
+    }
+
+    public async Task InitializeAsync()
+    {
+        await using var db = _fixture.CreateContext();
+        db.AddRange(_attendant, _customer, _otherCustomer, _vehicle);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await using (var db = _fixture.CreateContext())
+        {
+            await db.ServiceOrders.Where(s => s.VehicleId == _vehicle.Id).ExecuteDeleteAsync();
+            await db.Vehicles.Where(v => v.Id == _vehicle.Id).ExecuteDeleteAsync();
+            await db.Customers.Where(c => c.Id == _customer.Id || c.Id == _otherCustomer.Id).ExecuteDeleteAsync();
+            await db.Users.Where(u => u.Id == _attendant.Id).ExecuteDeleteAsync();
+        }
+
+        _client.Dispose();
+        _factory.Dispose();
+    }
+
+    [Fact]
+    public async Task Post_WithValidData_ReturnsCreatedServiceOrderAsReceived()
+    {
+        var before = DateTime.UtcNow.AddSeconds(-1);
+
+        using var response = await _client.PostAsJsonAsync(Url, Body());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Received", json.GetProperty("status").GetString());
+
+        var created = json.Deserialize<ServiceOrderResponse>(JsonOptions)!;
+        Assert.NotEqual(Guid.Empty, created.Id);
+        Assert.Equal(_customer.Id, created.CustomerId);
+        Assert.Equal(_vehicle.Id, created.VehicleId);
+        Assert.Equal(_attendant.Id, created.ResponsibleId);
+        Assert.InRange(created.OpenedAt, before, DateTime.UtcNow.AddSeconds(1));
+        Assert.EndsWith($"{Url}/{created.Id}", response.Headers.Location!.ToString());
+
+        var retrieved = await _client.GetFromJsonAsync<ServiceOrderResponse>(response.Headers.Location, JsonOptions);
+        Assert.Equal(DateTimeKind.Utc, retrieved!.OpenedAt.Kind);
+        Assert.Equal(created.OpenedAt, retrieved.OpenedAt, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(created, retrieved with { OpenedAt = created.OpenedAt });
+    }
+
+    [Theory]
+    [InlineData("customerId", null, "CustomerId")]
+    [InlineData("vehicleId", null, "VehicleId")]
+    [InlineData("customerId", "00000000-0000-0000-0000-000000000000", "CustomerId")]
+    [InlineData("vehicleId", "00000000-0000-0000-0000-000000000000", "VehicleId")]
+    public async Task Post_WithoutCustomerOrVehicle_ReturnsBadRequestNamingTheField(
+        string property,
+        string? value,
+        string field)
+    {
+        var body = new Dictionary<string, object?> { ["customerId"] = _customer.Id, ["vehicleId"] = _vehicle.Id };
+        body[property] = value;
+
+        using var response = await _client.PostAsJsonAsync(Url, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Contains(field, problem!.Errors.Keys);
+        await AssertNoServiceOrderAsync();
+    }
+
+    [Fact]
+    public async Task Post_WithUnknownCustomer_ReturnsBadRequest() =>
+        await AssertRejectedAsync(Body(customerId: Guid.NewGuid()), "CustomerId: o cliente informado não existe.");
+
+    [Fact]
+    public async Task Post_WithUnknownVehicle_ReturnsBadRequest() =>
+        await AssertRejectedAsync(Body(vehicleId: Guid.NewGuid()), "VehicleId: o veículo informado não existe.");
+
+    [Fact]
+    public async Task Post_WithVehicleOfAnotherCustomer_ReturnsBadRequest() =>
+        await AssertRejectedAsync(
+            Body(customerId: _otherCustomer.Id),
+            "O veículo informado não pertence ao cliente.");
+
+    [Fact]
+    public async Task Post_WithTokenOfUnknownUser_ReturnsBadRequest()
+    {
+        using var client = _factory.CreateAuthenticatedClient(UserRoleEnum.Attendant);
+
+        using var response = await client.PostAsJsonAsync(Url, Body());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertNoServiceOrderAsync();
+    }
+
+    [Fact]
+    public async Task Requests_WithoutToken_AreRejected()
+    {
+        using var anonymous = _factory.CreateClient();
+
+        using var post = await anonymous.PostAsJsonAsync(Url, Body());
+        using var get = await anonymous.GetAsync($"{Url}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, post.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
+    }
+
+    [Fact]
+    public async Task Mechanic_CanReadButCannotOpenServiceOrders()
+    {
+        var created = await OpenAsync();
+        using var mechanic = _factory.CreateAuthenticatedClient(UserRoleEnum.Mechanic);
+
+        using var get = await mechanic.GetAsync($"{Url}/{created.Id}");
+        using var post = await mechanic.PostAsJsonAsync(Url, Body());
+
+        Assert.Equal(HttpStatusCode.OK, get.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
+    }
+
+    [Fact]
+    public async Task Get_WithUnknownId_ReturnsNotFound()
+    {
+        using var response = await _client.GetAsync($"{Url}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("Service order not found", problem?.Title);
+    }
+
+    [Fact]
+    public async Task DeletingCustomerWithServiceOrder_ReturnsConflictAndKeepsEverything()
+    {
+        var created = await OpenAsync();
+
+        using var customer = await _client.DeleteAsync($"/api/customers/{_customer.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, customer.StatusCode);
+        await using var db = _fixture.CreateContext();
+        Assert.True(await db.ServiceOrders.AnyAsync(s => s.Id == created.Id));
+        Assert.True(await db.Vehicles.AnyAsync(v => v.Id == _vehicle.Id));
+        Assert.True(await db.Customers.AnyAsync(c => c.Id == _customer.Id));
+    }
+
+    [Fact]
+    public async Task ServiceOrderTable_RejectsDeletingTheVehicleThroughTheForeignKey()
+    {
+        await OpenAsync();
+        await using var db = _fixture.CreateContext();
+        db.Vehicles.Remove(await db.Vehicles.SingleAsync(v => v.Id == _vehicle.Id));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Add_WhenTheVehicleWasDeletedMeanwhile_ThrowsReferenceNotFoundAndDoesNotPersist()
+    {
+        await using (var db = _fixture.CreateContext())
+        {
+            await db.Vehicles.Where(v => v.Id == _vehicle.Id).ExecuteDeleteAsync();
+        }
+
+        await using var context = _fixture.CreateContext();
+        var repository = new ServiceOrderRepository(context);
+
+        await Assert.ThrowsAsync<ServiceOrderReferenceNotFoundException>(
+            () => repository.AddAsync(new ServiceOrder(_customer.Id, _vehicle, _attendant.Id)));
+
+        await AssertNoServiceOrderAsync();
+    }
+
+    private async Task<ServiceOrderResponse> OpenAsync()
+    {
+        using var response = await _client.PostAsJsonAsync(Url, Body());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<ServiceOrderResponse>(JsonOptions))!;
+    }
+
+    private async Task AssertRejectedAsync(object body, string detail)
+    {
+        using var response = await _client.PostAsJsonAsync(Url, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(detail, problem?.Detail);
+        await AssertNoServiceOrderAsync();
+    }
+
+    private async Task AssertNoServiceOrderAsync()
+    {
+        await using var db = _fixture.CreateContext();
+        Assert.False(await db.ServiceOrders.AnyAsync(
+            s => s.CustomerId == _customer.Id || s.CustomerId == _otherCustomer.Id));
+    }
+
+    private object Body(Guid? customerId = null, Guid? vehicleId = null) => new
+    {
+        customerId = customerId ?? _customer.Id,
+        vehicleId = vehicleId ?? _vehicle.Id
+    };
+
+    private static User NewUser(UserRoleEnum role) =>
+        new("Test User", $"it-{Guid.NewGuid():N}@example.test", "unused", role);
+
+    private static Customer NewCustomer() =>
+        new("Cliente OS", NewCpf(), "+5511987654321", $"it-{Guid.NewGuid():N}@example.test");
+
+    private static string NewPlate()
+    {
+        const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        char Letter() => letters[Random.Shared.Next(letters.Length)];
+        char Digit() => (char)('0' + Random.Shared.Next(10));
+
+        return string.Concat(Letter(), Letter(), Letter(), Digit(), Letter(), Digit(), Digit());
+    }
+
+    private static Document NewCpf()
+    {
+        var digits = Random.Shared.Next(100_000_000, 1_000_000_000).ToString(CultureInfo.InvariantCulture);
+        var first = CheckDigit(digits, [10, 9, 8, 7, 6, 5, 4, 3, 2]);
+        var second = CheckDigit(digits + first, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+
+        return new Document($"{digits}{first}{second}", DocumentTypeEnum.CPF);
+    }
+
+    private static int CheckDigit(string digits, int[] weights)
+    {
+        var remainder = digits.Select((digit, index) => (digit - '0') * weights[index]).Sum() % 11;
+        return remainder < 2 ? 0 : 11 - remainder;
+    }
+}
