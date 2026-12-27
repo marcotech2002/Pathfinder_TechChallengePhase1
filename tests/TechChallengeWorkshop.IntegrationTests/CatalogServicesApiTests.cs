@@ -33,9 +33,50 @@ public sealed class CatalogServicesApiTests : IDisposable
 
         using var post = await anonymous.PostAsJsonAsync(Url, new { name = "Sem token", price = 10m, estimatedTimeInMinutes = 10 });
         using var get = await anonymous.GetAsync($"{Url}/{Guid.NewGuid()}");
+        using var list = await anonymous.GetAsync(Url);
 
         Assert.Equal(HttpStatusCode.Unauthorized, post.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAll_ReturnsTheRegisteredServicesOrderedByNameToEveryProfile()
+    {
+        // Unique prefix: other tests may leave services in the shared database while they run
+        var prefix = $"Listagem {Guid.NewGuid():N}";
+        var bodies = new[]
+        {
+            new { name = $"{prefix} C", description = (string?)"Inclui filtro", price = 120.50m, estimatedTimeInMinutes = 45 },
+            new { name = $"{prefix} A", description = (string?)null, price = 80m, estimatedTimeInMinutes = 20 },
+            new { name = $"{prefix} B", description = (string?)"Quatro rodas", price = 99.90m, estimatedTimeInMinutes = 30 }
+        };
+
+        try
+        {
+            var created = new List<CatalogServiceResponse>();
+            foreach (var body in bodies)
+            {
+                using var post = await _client.PostAsJsonAsync(Url, body);
+                Assert.Equal(HttpStatusCode.Created, post.StatusCode);
+                created.Add((await post.Content.ReadFromJsonAsync<CatalogServiceResponse>())!);
+            }
+
+            foreach (var role in new[] { UserRoleEnum.Manager, UserRoleEnum.Attendant, UserRoleEnum.Mechanic })
+            {
+                using var reader = _factory.CreateAuthenticatedClient(role);
+                var listed = await reader.GetFromJsonAsync<List<CatalogServiceResponse>>(Url);
+
+                var ours = listed!.Where(s => s.Name.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+                Assert.Equal([$"{prefix} A", $"{prefix} B", $"{prefix} C"], ours.Select(s => s.Name));
+                Assert.Equal(created.OrderBy(s => s.Name, StringComparer.Ordinal), ours);
+            }
+        }
+        finally
+        {
+            await using var db = _fixture.CreateContext();
+            await db.CatalogServices.Where(s => s.Name.StartsWith(prefix)).ExecuteDeleteAsync();
+        }
     }
 
     [Theory]

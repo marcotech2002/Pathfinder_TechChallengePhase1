@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
+using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
 
@@ -13,7 +14,8 @@ namespace TechChallengeWorkshop.Interface.Controllers;
 // only the manager creates or edits services: mark each write action with the Manager role
 public sealed class CatalogServicesController(
     CreateCatalogServiceHandler createHandler,
-    GetCatalogServiceByIdHandler getByIdHandler) : ControllerBase
+    GetCatalogServiceByIdHandler getByIdHandler,
+    GetCatalogServicesHandler getAllHandler) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
@@ -33,6 +35,15 @@ public sealed class CatalogServicesController(
         var response = CatalogServiceResponse.FromResult(result);
 
         return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
+    }
+
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<CatalogServiceResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CatalogServiceResponse>>> GetAll(CancellationToken cancellationToken)
+    {
+        var results = await getAllHandler.HandleAsync(new GetCatalogServicesQuery(), cancellationToken);
+
+        return Ok(results.Select(CatalogServiceResponse.FromResult).ToArray());
     }
 
     [HttpGet("{id:guid}")]
