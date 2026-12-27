@@ -19,6 +19,7 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Context
         public DbSet<CatalogService> CatalogServices => Set<CatalogService>();
         public DbSet<User> Users => Set<User>();
         public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+        public DbSet<PartConsumable> PartsConsumables => Set<PartConsumable>();
 
         /// <summary>
         /// Fluent API for manual table configuration

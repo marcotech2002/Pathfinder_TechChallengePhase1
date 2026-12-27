@@ -1,0 +1,3 @@
+namespace TechChallengeWorkshop.Application.Features.PartsConsumables.DeactivatePartConsumable;
+
+public sealed record DeactivatePartConsumableCommand(Guid Id);

@@ -38,6 +38,7 @@ namespace TechChallengeWorkshop.Infrastructure
             services.AddScoped<ICatalogServiceRepository, CatalogServiceRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IVehicleRepository, VehicleRepository>();
+            services.AddScoped<IPartConsumableRepository, PartConsumableRepository>();
             services.AddOptions<JwtOptions>()
                 .Bind(configuration.GetSection(JwtOptions.SectionName))
                 .ValidateDataAnnotations()
