@@ -8,6 +8,8 @@ using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomers;
 using TechChallengeWorkshop.Application.Features.Customers.UpdateCustomer;
+using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
+using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
 using TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.DeleteVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicleById;
@@ -36,6 +38,8 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<GetVehiclesHandler>();
             services.AddScoped<UpdateVehicleHandler>();
             services.AddScoped<DeleteVehicleHandler>();
+            services.AddScoped<OpenServiceOrderHandler>();
+            services.AddScoped<GetServiceOrderByIdHandler>();
 
             return services;
         }
