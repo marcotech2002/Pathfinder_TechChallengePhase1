@@ -72,6 +72,10 @@ public sealed class CreateCustomerHandlerTests
             Guid id,
             CancellationToken cancellationToken) => Task.FromResult<Customer?>(null);
 
+        public Task<Customer?> GetByIdForUpdateAsync(
+            Guid id,
+            CancellationToken cancellationToken) => Task.FromResult<Customer?>(null);
+
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task AddAsync(Customer customer, CancellationToken cancellationToken)

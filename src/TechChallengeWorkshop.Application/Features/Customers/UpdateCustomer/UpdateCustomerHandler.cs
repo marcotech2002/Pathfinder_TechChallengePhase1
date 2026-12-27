@@ -23,7 +23,7 @@ public sealed class UpdateCustomerHandler
         UpdateCustomerCommand command,
         CancellationToken cancellationToken)
     {
-        var customer = await _customers.GetByIdAsync(
+        var customer = await _customers.GetByIdForUpdateAsync(
             command.Id,
             cancellationToken);
 

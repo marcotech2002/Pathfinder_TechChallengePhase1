@@ -87,8 +87,9 @@ public sealed class UpdateCustomerHandlerTests
                 ? new List<Customer>()
                 : new List<Customer> { customer });
 
+        // The real read-only lookup returns an untracked customer whose changes are never saved
         public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
-            Task.FromResult(customer?.Id == id ? customer : null);
+            throw new InvalidOperationException("Update must load the customer with GetByIdForUpdateAsync.");
 
         public Task<Customer?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(customer?.Id == id ? customer : null);

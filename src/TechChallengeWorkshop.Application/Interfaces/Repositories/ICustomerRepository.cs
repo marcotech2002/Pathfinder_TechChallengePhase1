@@ -14,7 +14,13 @@ public interface ICustomerRepository
     Task<List<Customer>> GetAsync(
         CancellationToken cancellationToken);
 
+    // Read-only: the returned customer is not tracked, so changes to it are not saved
     Task<Customer?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
+    // Tracked: use it when the customer will be changed and saved with SaveChangesAsync
+    Task<Customer?> GetByIdForUpdateAsync(
         Guid id,
         CancellationToken cancellationToken);
 
