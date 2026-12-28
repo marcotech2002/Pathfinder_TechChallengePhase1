@@ -9,6 +9,11 @@ using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomers;
 using TechChallengeWorkshop.Application.Features.Customers.UpdateCustomer;
+using TechChallengeWorkshop.Application.Features.PartsConsumables.CreatePartConsumable;
+using TechChallengeWorkshop.Application.Features.PartsConsumables.DeactivatePartConsumable;
+using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartConsumableById;
+using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartsConsumables;
+using TechChallengeWorkshop.Application.Features.PartsConsumables.UpdatePartConsumable;
 using TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.DeleteVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicleById;
@@ -38,6 +43,11 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<GetVehiclesHandler>();
             services.AddScoped<UpdateVehicleHandler>();
             services.AddScoped<DeleteVehicleHandler>();
+            services.AddScoped<CreatePartConsumableHandler>();
+            services.AddScoped<GetPartConsumableByIdHandler>();
+            services.AddScoped<GetPartsConsumablesHandler>();
+            services.AddScoped<UpdatePartConsumableHandler>();
+            services.AddScoped<DeactivatePartConsumableHandler>();
 
             return services;
         }
