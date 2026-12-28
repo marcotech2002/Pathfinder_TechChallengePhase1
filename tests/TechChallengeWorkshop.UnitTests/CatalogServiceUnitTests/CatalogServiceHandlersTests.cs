@@ -3,6 +3,7 @@ using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
+using TechChallengeWorkshop.Application.Features.CatalogServices.UpdateCatalogService;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
@@ -107,17 +108,105 @@ public class CatalogServiceHandlersTests
         Assert.Empty(await new GetCatalogServicesHandler(_repository).HandleAsync(new()));
     }
 
+    [Fact]
+    public async Task Update_WithValidCommand_ChangesTheServiceThroughTheTrackedLookupAndCommitsOnce()
+    {
+        var existing = new CatalogService("Alinhamento", "Dianteiro", new Money(90m), 30);
+        _repository.Add(existing);
+        var handler = new UpdateCatalogServiceHandler(_repository, _unitOfWork);
+
+        var response = await handler.HandleAsync(new(existing.Id, " Alinhamento 3D ", "Quatro rodas", 150m, 50));
+
+        Assert.NotNull(response);
+        Assert.Equal(existing.Id, response.Id);
+        Assert.Equal(("Alinhamento 3D", (string?)"Quatro rodas", 150m, 50),
+            (response.Name, response.Description, response.Price, response.EstimatedTimeInMinutes));
+        Assert.Equal("Alinhamento 3D", existing.Name);
+        Assert.Equal((1, 0), (_repository.ForUpdateLookups, _repository.ReadOnlyLookups));
+        Assert.Equal(1, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Update_KeepingItsOwnName_IsNotAConflict()
+    {
+        var existing = new CatalogService("Alinhamento", null, new Money(90m), 30);
+        _repository.Add(existing);
+
+        var response = await new UpdateCatalogServiceHandler(_repository, _unitOfWork)
+            .HandleAsync(new(existing.Id, "Alinhamento", null, 95m, 30));
+
+        Assert.Equal(95m, response!.Price);
+        Assert.Equal(1, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Update_WithTheNameOfAnotherService_ThrowsConflictAndDoesNotCommit()
+    {
+        var existing = new CatalogService("Alinhamento", null, new Money(90m), 30);
+        _repository.Add(existing);
+        _repository.Add(new CatalogService("Balanceamento", null, new Money(80m), 20));
+
+        await Assert.ThrowsAsync<ConflictException>(() => new UpdateCatalogServiceHandler(_repository, _unitOfWork)
+            .HandleAsync(new(existing.Id, " Balanceamento ", null, 90m, 30)));
+
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Update_WithUnknownId_ReturnsNullAndDoesNotCommit()
+    {
+        var response = await new UpdateCatalogServiceHandler(_repository, _unitOfWork)
+            .HandleAsync(new(Guid.NewGuid(), "Alinhamento", null, 90m, 30));
+
+        Assert.Null(response);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Theory]
+    [InlineData("", 90, 30)]
+    [InlineData("Alinhamento", 0, 30)]
+    [InlineData("Alinhamento", 10.999, 30)]
+    [InlineData("Alinhamento", 90, 0)]
+    public async Task Update_WithInvalidCommand_ThrowsValidationAndKeepsTheService(string name, decimal price, int minutes)
+    {
+        var existing = new CatalogService("Alinhamento", null, new Money(90m), 30);
+        _repository.Add(existing);
+
+        await Assert.ThrowsAsync<ValidationException>(() => new UpdateCatalogServiceHandler(_repository, _unitOfWork)
+            .HandleAsync(new(existing.Id, name, null, price, minutes)));
+
+        Assert.Equal(("Alinhamento", 90m, 30), (existing.Name, existing.Price.Amount, existing.EstimatedTimeInMinutes));
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
     private sealed class FakeRepository : ICatalogServiceRepository
     {
         public List<CatalogService> Items { get; } = [];
 
         public void Add(CatalogService catalogService) => Items.Add(catalogService);
 
-        public Task<bool> ExistsByNameAsync(string name, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Items.Any(s => s.Name == name));
+        // The real read-only lookup returns an untracked service whose changes are never saved,
+        // so the update handler must use only the tracked one
+        public int ReadOnlyLookups { get; private set; }
+        public int ForUpdateLookups { get; private set; }
 
-        public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+        public Task<bool> ExistsByNameAsync(
+            string name,
+            Guid? exceptId = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Any(s => s.Name == name && s.Id != exceptId));
+
+        public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            ReadOnlyLookups++;
+            return Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+        }
+
+        public Task<CatalogService?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            ForUpdateLookups++;
+            return Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+        }
 
         public Task<IReadOnlyList<CatalogService>> GetAllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<CatalogService>>(Items.ToList());
