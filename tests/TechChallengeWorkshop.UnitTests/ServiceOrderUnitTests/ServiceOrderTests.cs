@@ -28,6 +28,7 @@ public class ServiceOrderTests
         Assert.Equal(_responsibleId, first.ResponsibleId);
         Assert.Equal(ServiceOrderStatusEnum.Received, first.Status);
         Assert.InRange(first.OpenedAt, before, DateTime.UtcNow);
+        Assert.True(first.IsOpen);
     }
 
     [Fact]

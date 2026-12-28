@@ -12,6 +12,14 @@ public sealed class ServiceOrderRepository(AppDbContext context) : IServiceOrder
     public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.ServiceOrders.SingleOrDefaultAsync(serviceOrder => serviceOrder.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
+        Guid vehicleId,
+        CancellationToken cancellationToken = default) =>
+        await context.ServiceOrders
+            .AsNoTracking()
+            .Where(serviceOrder => serviceOrder.VehicleId == vehicleId)
+            .ToListAsync(cancellationToken);
+
     public async Task AddAsync(ServiceOrder serviceOrder, CancellationToken cancellationToken = default)
     {
         context.ServiceOrders.Add(serviceOrder);

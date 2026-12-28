@@ -16,6 +16,8 @@ public sealed class ServiceOrder : Entity
 
     public DateTime OpenedAt { get; private set; }
 
+    public bool IsOpen => Status != ServiceOrderStatusEnum.Delivered;
+
     private ServiceOrder()
     {
     }

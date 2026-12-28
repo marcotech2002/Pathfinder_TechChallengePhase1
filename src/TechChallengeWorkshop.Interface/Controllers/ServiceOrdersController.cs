@@ -16,9 +16,10 @@ public sealed class ServiceOrdersController(
     [HttpPost]
     [Authorize(Roles = $"{nameof(UserRoleEnum.Attendant)},{nameof(UserRoleEnum.Manager)}")]
     [EndpointSummary("Open a service order")]
-    [EndpointDescription("Opens a service order in the Received status for a customer and one of their vehicles. The authenticated user is recorded as the responsible.")]
+    [EndpointDescription("Opens a service order in the Received status for a customer and one of their vehicles. The authenticated user is recorded as the responsible. A vehicle can have only one service order that was not delivered yet.")]
     [ProducesResponseType<ServiceOrderResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<ServiceOrderResponse>> Open(
         [FromBody] OpenServiceOrderRequest request,
         CancellationToken cancellationToken)

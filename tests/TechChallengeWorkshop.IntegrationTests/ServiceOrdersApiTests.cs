@@ -132,6 +132,40 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
         await AssertNoServiceOrderAsync();
     }
 
+    [Theory]
+    [InlineData(ServiceOrderStatusEnum.Received)]
+    [InlineData(ServiceOrderStatusEnum.UnderDiagnosis)]
+    [InlineData(ServiceOrderStatusEnum.AwaitingApproval)]
+    [InlineData(ServiceOrderStatusEnum.InProgress)]
+    [InlineData(ServiceOrderStatusEnum.Paused)]
+    [InlineData(ServiceOrderStatusEnum.Completed)]
+    public async Task Post_WhenTheVehicleHasAnOpenServiceOrder_ReturnsConflict(ServiceOrderStatusEnum status)
+    {
+        var existing = await OpenAsync();
+        await SetStatusAsync(existing.Id, status);
+
+        using var response = await _client.PostAsJsonAsync(Url, Body());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("Já existe uma ordem de serviço em aberto para este veículo.", problem?.Detail);
+        Assert.Equal(1, await CountServiceOrdersAsync());
+    }
+
+    [Fact]
+    public async Task Post_AfterThePreviousServiceOrdersWereDelivered_ReturnsCreated()
+    {
+        for (var visit = 0; visit < 2; visit++)
+        {
+            var delivered = await OpenAsync();
+            await SetStatusAsync(delivered.Id, ServiceOrderStatusEnum.Delivered);
+        }
+
+        await OpenAsync();
+
+        Assert.Equal(3, await CountServiceOrdersAsync());
+    }
+
     [Fact]
     public async Task Requests_WithoutToken_AreRejected()
     {
@@ -213,6 +247,20 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
         using var response = await _client.PostAsJsonAsync(Url, Body());
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ServiceOrderResponse>(JsonOptions))!;
+    }
+
+    private async Task SetStatusAsync(Guid id, ServiceOrderStatusEnum status)
+    {
+        await using var db = _fixture.CreateContext();
+        await db.ServiceOrders
+            .Where(s => s.Id == id)
+            .ExecuteUpdateAsync(update => update.SetProperty(s => s.Status, status));
+    }
+
+    private async Task<int> CountServiceOrdersAsync()
+    {
+        await using var db = _fixture.CreateContext();
+        return await db.ServiceOrders.CountAsync(s => s.VehicleId == _vehicle.Id);
     }
 
     private async Task AssertRejectedAsync(object body, string detail)

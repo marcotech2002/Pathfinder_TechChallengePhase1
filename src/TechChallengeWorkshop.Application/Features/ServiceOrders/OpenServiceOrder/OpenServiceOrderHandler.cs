@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
 
@@ -24,6 +25,10 @@ public sealed class OpenServiceOrderHandler(
             throw new ValidationException("O usuário autenticado não existe ou está inativo.");
 
         var serviceOrder = new ServiceOrder(command.CustomerId, vehicle, command.ResponsibleId);
+
+        var vehicleServiceOrders = await serviceOrderRepository.GetByVehicleIdAsync(vehicle.Id, cancellationToken);
+        if (vehicleServiceOrders.Any(existing => existing.IsOpen))
+            throw new VehicleWithOpenServiceOrderException();
 
         await serviceOrderRepository.AddAsync(serviceOrder, cancellationToken);
 

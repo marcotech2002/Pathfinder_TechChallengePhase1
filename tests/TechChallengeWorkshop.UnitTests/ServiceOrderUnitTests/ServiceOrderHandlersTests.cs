@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
@@ -82,6 +83,17 @@ public class ServiceOrderHandlersTests
     }
 
     [Fact]
+    public async Task Open_WhenTheVehicleAlreadyHasAnOpenServiceOrder_ThrowsConflictAndDoesNotPersist()
+    {
+        await OpenAsync(_customer.Id, _vehicle.Id, _user.Id);
+
+        await Assert.ThrowsAsync<VehicleWithOpenServiceOrderException>(
+            () => OpenAsync(_customer.Id, _vehicle.Id, _user.Id));
+
+        Assert.Single(_serviceOrders.Items);
+    }
+
+    [Fact]
     public async Task GetById_ReturnsTheServiceOrderOrNull()
     {
         var opened = await OpenAsync(_customer.Id, _vehicle.Id, _user.Id);
@@ -112,6 +124,11 @@ public class ServiceOrderHandlersTests
 
         public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+
+        public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
+            Guid vehicleId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ServiceOrder>>(Items.Where(s => s.VehicleId == vehicleId).ToArray());
 
         public Task AddAsync(ServiceOrder serviceOrder, CancellationToken cancellationToken = default)
         {
