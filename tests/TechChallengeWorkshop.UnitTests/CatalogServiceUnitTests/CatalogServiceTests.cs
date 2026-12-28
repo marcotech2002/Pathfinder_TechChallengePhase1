@@ -93,4 +93,54 @@ public class CatalogServiceTests
         Assert.Throws<InvalidCatalogServiceEstimatedTimeException>(
             () => new CatalogService("Alinhamento", null, ValidPrice(), minutes));
     }
+
+    [Fact]
+    public void Update_WithValidData_ChangesTheDetailsAndKeepsTheId()
+    {
+        var service = new CatalogService("Alinhamento", "Dianteiro", ValidPrice(), 30);
+        var originalId = service.Id;
+
+        service.Update("  Alinhamento 3D ", " Quatro rodas ", new Money(150m), 50);
+
+        Assert.Equal(originalId, service.Id);
+        Assert.Equal("Alinhamento 3D", service.Name);
+        Assert.Equal("Quatro rodas", service.Description);
+        Assert.Equal(150m, service.Price.Amount);
+        Assert.Equal(50, service.EstimatedTimeInMinutes);
+    }
+
+    [Fact]
+    public void Update_WithoutDescription_ClearsIt()
+    {
+        var service = new CatalogService("Alinhamento", "Dianteiro", ValidPrice(), 30);
+
+        service.Update("Alinhamento", "  ", ValidPrice(), 30);
+
+        Assert.Null(service.Description);
+    }
+
+    public static TheoryData<string, string?, decimal, int, Type> InvalidUpdates => new()
+    {
+        { "  ", null, 150m, 50, typeof(EmptyCatalogServiceNameException) },
+        { new string('a', CatalogService.NameMaxLength + 1), null, 150m, 50, typeof(CatalogServiceNameTooLongException) },
+        { "Alinhamento 3D", new string('b', CatalogService.DescriptionMaxLength + 1), 150m, 50, typeof(CatalogServiceDescriptionTooLongException) },
+        { "Alinhamento 3D", null, 0m, 50, typeof(InvalidCatalogServicePriceException) },
+        { "Alinhamento 3D", null, 150m, 0, typeof(InvalidCatalogServiceEstimatedTimeException) }
+    };
+
+    // Everything is validated before assigning: a rejected update leaves the service unchanged
+    [Theory]
+    [MemberData(nameof(InvalidUpdates))]
+    public void Update_WithInvalidData_ThrowsAndKeepsTheOriginalDetails(
+        string name, string? description, decimal price, int minutes, Type expected)
+    {
+        var service = new CatalogService("Alinhamento", "Dianteiro", ValidPrice(), 30);
+
+        var exception = Record.Exception(() => service.Update(name, description, new Money(price), minutes));
+
+        Assert.IsType(expected, exception);
+        Assert.Equal(
+            ("Alinhamento", (string?)"Dianteiro", 120.50m, 30),
+            (service.Name, service.Description, service.Price.Amount, service.EstimatedTimeInMinutes));
+    }
 }

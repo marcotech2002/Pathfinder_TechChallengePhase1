@@ -34,10 +34,167 @@ public sealed class CatalogServicesApiTests : IDisposable
         using var post = await anonymous.PostAsJsonAsync(Url, new { name = "Sem token", price = 10m, estimatedTimeInMinutes = 10 });
         using var get = await anonymous.GetAsync($"{Url}/{Guid.NewGuid()}");
         using var list = await anonymous.GetAsync(Url);
+        using var put = await anonymous.PutAsJsonAsync($"{Url}/{Guid.NewGuid()}", new { name = "Sem token", price = 10m, estimatedTimeInMinutes = 10 });
 
         Assert.Equal(HttpStatusCode.Unauthorized, post.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, put.StatusCode);
+    }
+
+    // Issue #11: valid changes are persisted and reflected in queries; the identifier cannot be changed
+    [Fact]
+    public async Task Put_PersistsTheChangesAndTheQueriesReflectThemUnderTheSameId()
+    {
+        var created = await CreateServiceAsync($"Edição {Guid.NewGuid():N}");
+        var newName = $"Editado {Guid.NewGuid():N}";
+
+        try
+        {
+            using var update = await _client.PutAsJsonAsync($"{Url}/{created.Id}", new
+            {
+                id = Guid.NewGuid(), // ignored: the id comes from the route only
+                name = $"  {newName} ",
+                description = "Quatro rodas",
+                price = 150.75m,
+                estimatedTimeInMinutes = 50
+            });
+
+            Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+            var expected = new CatalogServiceResponse(created.Id, newName, "Quatro rodas", 150.75m, 50);
+            Assert.Equal(expected, await update.Content.ReadFromJsonAsync<CatalogServiceResponse>());
+            Assert.Equal(expected, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
+
+            var listed = await _client.GetFromJsonAsync<List<CatalogServiceResponse>>(Url);
+            Assert.Contains(expected, listed!);
+            Assert.DoesNotContain(listed!, s => s.Name == created.Name);
+
+            await using var db = _fixture.CreateContext();
+            var stored = await db.CatalogServices.AsNoTracking().SingleAsync(s => s.Id == created.Id);
+            Assert.Equal((newName, 150.75m, 50), (stored.Name, stored.Price.Amount, stored.EstimatedTimeInMinutes));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Put_KeepingItsOwnName_UpdatesTheOtherFields()
+    {
+        var created = await CreateServiceAsync($"Mesmo nome {Guid.NewGuid():N}");
+
+        try
+        {
+            using var update = await _client.PutAsJsonAsync($"{Url}/{created.Id}", new
+            {
+                name = created.Name,
+                price = 95m,
+                estimatedTimeInMinutes = created.EstimatedTimeInMinutes
+            });
+
+            Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+            var retrieved = await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}");
+            Assert.Equal(95m, retrieved!.Price);
+            Assert.Null(retrieved.Description);
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData("", 100, 30, "Name")]
+    [InlineData("Alinhamento", 0, 30, "Price")]
+    [InlineData("Alinhamento", -1, 30, "Price")]
+    [InlineData("Alinhamento", 10.999, 30, "Price")]
+    [InlineData("Alinhamento", 100, 0, "EstimatedTimeInMinutes")]
+    public async Task Put_WithInvalidData_ReturnsBadRequestNamingTheFieldAndKeepsTheService(
+        string name, double price, int estimatedTimeInMinutes, string invalidField)
+    {
+        var created = await CreateServiceAsync($"Inválido {Guid.NewGuid():N}");
+
+        try
+        {
+            using var response = await _client.PutAsJsonAsync($"{Url}/{created.Id}", new { name, price, estimatedTimeInMinutes });
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            Assert.Equal(invalidField, Assert.Single(problem!.Errors).Key);
+            Assert.Equal(created, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Put_WithTheNameOfAnotherService_ReturnsConflictAndKeepsTheService()
+    {
+        var created = await CreateServiceAsync($"Conflito A {Guid.NewGuid():N}");
+        var other = await CreateServiceAsync($"Conflito B {Guid.NewGuid():N}");
+
+        try
+        {
+            using var response = await _client.PutAsJsonAsync($"{Url}/{created.Id}", new
+            {
+                name = other.Name,
+                price = created.Price,
+                estimatedTimeInMinutes = created.EstimatedTimeInMinutes
+            });
+
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal("Já existe um serviço com este nome.", problem?.Detail);
+            Assert.Equal(created, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id, other.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Put_WithUnknownId_ReturnsProblemDetailsNotFound()
+    {
+        using var response = await _client.PutAsJsonAsync($"{Url}/{Guid.NewGuid()}", new
+        {
+            name = $"Inexistente {Guid.NewGuid():N}",
+            price = 10m,
+            estimatedTimeInMinutes = 10
+        });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("Catalog service not found", problem?.Title);
+    }
+
+    [Theory]
+    [InlineData(UserRoleEnum.Attendant)]
+    [InlineData(UserRoleEnum.Mechanic)]
+    public async Task Put_ByNonManagerProfile_ReturnsForbiddenAndKeepsTheService(UserRoleEnum role)
+    {
+        var created = await CreateServiceAsync($"Perfil {Guid.NewGuid():N}");
+        using var client = _factory.CreateAuthenticatedClient(role);
+
+        try
+        {
+            using var response = await client.PutAsJsonAsync($"{Url}/{created.Id}", new
+            {
+                name = $"Alterado {Guid.NewGuid():N}",
+                price = 1m,
+                estimatedTimeInMinutes = 1
+            });
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal(created, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
     }
 
     [Fact]
@@ -259,6 +416,19 @@ public sealed class CatalogServicesApiTests : IDisposable
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.Equal(StatusCodes.Status404NotFound, problem?.Status);
         Assert.Equal("Catalog service not found", problem?.Title);
+    }
+
+    private async Task<CatalogServiceResponse> CreateServiceAsync(string name)
+    {
+        using var response = await _client.PostAsJsonAsync(Url, new { name, price = 80m, estimatedTimeInMinutes = 20 });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<CatalogServiceResponse>())!;
+    }
+
+    private async Task DeleteServicesAsync(params Guid[] ids)
+    {
+        await using var db = _fixture.CreateContext();
+        await db.CatalogServices.Where(s => ids.Contains(s.Id)).ExecuteDeleteAsync();
     }
 
     private async Task DeleteCreatedServiceAsync(HttpResponseMessage response, Guid? createdId)
