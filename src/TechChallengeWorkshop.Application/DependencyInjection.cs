@@ -9,6 +9,9 @@ using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomers;
 using TechChallengeWorkshop.Application.Features.Customers.UpdateCustomer;
+using TechChallengeWorkshop.Application.Features.InventoryBalances.GetInventoryBalanceByPartConsumableId;
+using TechChallengeWorkshop.Application.Features.InventoryBalances.GetInventoryBalances;
+using TechChallengeWorkshop.Application.Features.InventoryBalances.SetMinimumStock;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.CreatePartConsumable;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.DeactivatePartConsumable;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartConsumableById;
@@ -48,6 +51,9 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<GetPartsConsumablesHandler>();
             services.AddScoped<UpdatePartConsumableHandler>();
             services.AddScoped<DeactivatePartConsumableHandler>();
+            services.AddScoped<GetInventoryBalancesHandler>();
+            services.AddScoped<GetInventoryBalanceByPartConsumableIdHandler>();
+            services.AddScoped<SetMinimumStockHandler>();
 
             return services;
         }

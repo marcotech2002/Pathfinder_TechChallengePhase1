@@ -32,14 +32,14 @@ Termos usados pela oficina, pela documentação DDD e pelo código. O mesmo term
 | Estoque insuficiente | Situação em que a reserva de peças falha porque o disponível é menor que o necessário. O Gestor é alertado e a OS aguarda a peça. | evento `EstoqueInsuficienteIdentificado` |
 | Execução | Realização dos serviços aprovados pelo mecânico. | status `EM_EXECUCAO` |
 | OS pausada | Execução interrompida por reparo adicional ou problema relatado pelo cliente ou mecânico. A OS volta para Em execução quando o problema é resolvido ou o novo orçamento é aprovado. | status `PAUSADA` |
-| Estoque | Saldo de uma peça/insumo: quantidade física, reservada e disponível. Agregado separado de `PecaInsumo`. | `Estoque` |
+| Estoque | Saldo de uma peça/insumo: quantidade física, reservada e disponível. Agregado separado de `PartConsumable`. | `InventoryBalance` |
 | Reserva de estoque | Separação das peças de uma OS aprovada, sem retirá-las do estoque. Status: ativa, consumida ou cancelada. | `ReservaEstoque` (comando `ReservarPecas`) |
 | Baixa de estoque | Retirada definitiva das peças reservadas quando a execução é finalizada. | `BaixarEstoque` |
-| Estoque disponível | Quantidade em estoque menos a quantidade reservada. | `quantidadeDisponivel()` |
-| Estoque mínimo | Quantidade abaixo da qual o gestor é alertado para repor. | `estoqueMinimo` |
+| Estoque disponível | Quantidade em estoque menos a quantidade reservada. | `InventoryBalance.AvailableQuantity` |
+| Estoque mínimo | Quantidade abaixo da qual o gestor é alertado para repor. | `InventoryBalance.MinimumStock` |
 | Movimentação de estoque | Registro de entrada, saída, reserva, liberação ou ajuste de estoque. | `MovimentacaoEstoque` |
 | Dinheiro | Valor monetário não negativo com moeda (R$). Usado em preços, subtotais e totais. | `Dinheiro` |
-| Quantidade | Número de unidades de uma peça/insumo, maior ou igual a zero. | `Quantidade` |
+| Quantidade | Número de unidades de uma peça/insumo, maior ou igual a zero, com até três casas decimais. | `Quantity` |
 | Endereço | Endereço do cliente (CEP, rua, número, cidade, estado). Opcional. | `Endereco` |
 | Tempo de execução | Intervalo entre o início e o fim da execução de uma OS. | `PeriodoExecucao` |
 | Tempo médio de execução | Média dos tempos de execução das OS finalizadas, por serviço e geral. | `TempoMedioExecucao` |

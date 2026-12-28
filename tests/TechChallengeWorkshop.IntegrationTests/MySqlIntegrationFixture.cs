@@ -24,7 +24,8 @@ public sealed class MySqlIntegrationFixture : IAsyncLifetime
                 "Set TEST_MYSQL_CONNECTION to a dedicated MySQL test database before running integration tests.");
         }
 
-        ConnectionString = connectionString;
+        // Before any connection: InitializeAsync, which applies the migrations, only runs if this passes
+        ConnectionString = TestDatabaseGuard.EnsureTestDatabase(connectionString);
 
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
         optionsBuilder

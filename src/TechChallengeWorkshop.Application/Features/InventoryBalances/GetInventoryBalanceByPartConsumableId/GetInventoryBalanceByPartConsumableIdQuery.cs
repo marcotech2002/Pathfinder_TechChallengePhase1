@@ -1,0 +1,3 @@
+namespace TechChallengeWorkshop.Application.Features.InventoryBalances.GetInventoryBalanceByPartConsumableId;
+
+public sealed record GetInventoryBalanceByPartConsumableIdQuery(Guid PartConsumableId);
