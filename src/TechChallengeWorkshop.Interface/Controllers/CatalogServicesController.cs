@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
+using TechChallengeWorkshop.Application.Features.CatalogServices.UpdateCatalogService;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
 
@@ -15,7 +16,8 @@ namespace TechChallengeWorkshop.Interface.Controllers;
 public sealed class CatalogServicesController(
     CreateCatalogServiceHandler createHandler,
     GetCatalogServiceByIdHandler getByIdHandler,
-    GetCatalogServicesHandler getAllHandler) : ControllerBase
+    GetCatalogServicesHandler getAllHandler,
+    UpdateCatalogServiceHandler updateHandler) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
@@ -55,14 +57,33 @@ public sealed class CatalogServicesController(
     {
         var result = await getByIdHandler.HandleAsync(new GetCatalogServiceByIdQuery(id), cancellationToken);
 
-        if (result is null)
-        {
-            return Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Catalog service not found",
-                detail: "No catalog service exists with the specified identifier.");
-        }
-
-        return Ok(CatalogServiceResponse.FromResult(result));
+        return result is null ? CatalogServiceNotFound() : Ok(CatalogServiceResponse.FromResult(result));
     }
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<CatalogServiceResponse>> Update(
+        Guid id,
+        [FromBody] UpdateCatalogServiceRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new UpdateCatalogServiceCommand(
+            id,
+            request.Name,
+            request.Description,
+            request.Price,
+            request.EstimatedTimeInMinutes);
+        var result = await updateHandler.HandleAsync(command, cancellationToken);
+
+        return result is null ? CatalogServiceNotFound() : Ok(CatalogServiceResponse.FromResult(result));
+    }
+
+    private ObjectResult CatalogServiceNotFound() => Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "Catalog service not found",
+        detail: "No catalog service exists with the specified identifier.");
 }
