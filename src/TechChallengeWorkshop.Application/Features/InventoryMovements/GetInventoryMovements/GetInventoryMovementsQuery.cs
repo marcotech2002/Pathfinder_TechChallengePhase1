@@ -1,0 +1,3 @@
+namespace TechChallengeWorkshop.Application.Features.InventoryMovements.GetInventoryMovements;
+
+public sealed record GetInventoryMovementsQuery(Guid PartConsumableId);

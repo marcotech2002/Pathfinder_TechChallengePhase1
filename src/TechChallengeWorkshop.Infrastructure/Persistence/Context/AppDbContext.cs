@@ -21,6 +21,7 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Context
         public DbSet<Vehicle> Vehicles => Set<Vehicle>();
         public DbSet<PartConsumable> PartsConsumables => Set<PartConsumable>();
         public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
+        public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
 
         /// <summary>
         /// Fluent API for manual table configuration
