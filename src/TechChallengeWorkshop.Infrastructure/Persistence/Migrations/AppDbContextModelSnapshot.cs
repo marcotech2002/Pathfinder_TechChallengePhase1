@@ -95,6 +95,107 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                     b.ToTable("customers", (string)null);
                 });
 
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.InventoryBalance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AvailableQuantity")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("available_quantity")
+                        .HasComputedColumnSql("physical_quantity - reserved_quantity");
+
+                    b.Property<decimal>("MinimumStock")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("minimum_stock");
+
+                    b.Property<Guid>("PartConsumableId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("part_consumable_id");
+
+                    b.Property<decimal>("PhysicalQuantity")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("physical_quantity");
+
+                    b.Property<decimal>("ReservedQuantity")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("reserved_quantity");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inventory_balances");
+
+                    b.HasIndex("PartConsumableId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_InventoryBalances_PartConsumableId");
+
+                    b.ToTable("inventory_balances", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InventoryBalances_MinimumStock", "minimum_stock >= 0");
+
+                            t.HasCheckConstraint("CK_InventoryBalances_PhysicalQuantity", "physical_quantity >= 0");
+
+                            t.HasCheckConstraint("CK_InventoryBalances_ReservedNotAbovePhysical", "reserved_quantity <= physical_quantity");
+
+                            t.HasCheckConstraint("CK_InventoryBalances_ReservedQuantity", "reserved_quantity >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.PartConsumable", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("price");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_parts_consumables");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PartsConsumables_Code");
+
+                    b.ToTable("parts_consumables", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PartsConsumables_Price", "price >= 0");
+                        });
+                });
+
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -259,6 +360,16 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Document")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.InventoryBalance", b =>
+                {
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.PartConsumable", null)
+                        .WithOne()
+                        .HasForeignKey("TechChallengeWorkshop.Domain.Entities.InventoryBalance", "PartConsumableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inventory_balances_parts_consumables_part_consumable_id");
                 });
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrder", b =>

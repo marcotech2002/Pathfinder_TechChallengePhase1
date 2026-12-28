@@ -19,6 +19,8 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Context
         public DbSet<CatalogService> CatalogServices => Set<CatalogService>();
         public DbSet<User> Users => Set<User>();
         public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+        public DbSet<PartConsumable> PartsConsumables => Set<PartConsumable>();
+        public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
         public DbSet<ServiceOrder> ServiceOrders => Set<ServiceOrder>();
 
         /// <summary>

@@ -19,6 +19,9 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
         builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
         builder.UseSetting("Jwt:Key", SigningKey);
         builder.UseSetting("InitialManager:Email", "");
+
+        // The API applies migrations at startup, so its effective connection is checked too
+        builder.ConfigureServices(services => services.AddTestDatabaseGuard());
     }
 
     public HttpClient CreateAuthenticatedClient(UserRoleEnum role = UserRoleEnum.Manager) =>
