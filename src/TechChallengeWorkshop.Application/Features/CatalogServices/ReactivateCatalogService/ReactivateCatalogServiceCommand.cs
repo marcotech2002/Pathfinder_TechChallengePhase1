@@ -1,0 +1,3 @@
+namespace TechChallengeWorkshop.Application.Features.CatalogServices.ReactivateCatalogService;
+
+public sealed record ReactivateCatalogServiceCommand(Guid Id);

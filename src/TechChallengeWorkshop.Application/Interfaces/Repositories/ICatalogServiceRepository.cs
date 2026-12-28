@@ -12,12 +12,15 @@ public interface ICatalogServiceRepository
         Guid? exceptId = null,
         CancellationToken cancellationToken = default);
 
+    // Read-only, active or removed: lets a new service with a removed service's name point to its reactivation
+    Task<CatalogService?> GetByNameAsync(string name, CancellationToken cancellationToken = default);
+
     // Read-only: the returned service is not tracked, so changes to it are not saved
     Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     // Tracked: use it when the service will be changed and saved with IUnitOfWork.CommitAsync
     Task<CatalogService?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
 
-    // Read-only listing, ordered by name
-    Task<IReadOnlyList<CatalogService>> GetAllAsync(CancellationToken cancellationToken = default);
+    // Read-only listing of the active services, ordered by name: removed services are left out
+    Task<IReadOnlyList<CatalogService>> GetAllActiveAsync(CancellationToken cancellationToken = default);
 }
