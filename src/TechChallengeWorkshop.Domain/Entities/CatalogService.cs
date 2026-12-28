@@ -21,6 +21,19 @@ namespace TechChallengeWorkshop.Domain.Entities
 
         public CatalogService(string name, string? description, Money price, int estimatedTimeInMinutes)
         {
+            SetDetails(name, description, price, estimatedTimeInMinutes);
+        }
+
+        // The identifier never changes. Quotes already issued keep their own copy of the price,
+        // so an update here must not (and does not) rewrite them
+        public void Update(string name, string? description, Money price, int estimatedTimeInMinutes)
+        {
+            SetDetails(name, description, price, estimatedTimeInMinutes);
+        }
+
+        // Validates everything before assigning, so an invalid update leaves the service unchanged
+        private void SetDetails(string name, string? description, Money price, int estimatedTimeInMinutes)
+        {
             if (string.IsNullOrWhiteSpace(name)) throw new EmptyCatalogServiceNameException();
 
             var trimmedName = name.Trim();

@@ -1,6 +1,4 @@
-using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Exceptions;
-using TechChallengeWorkshop.Application.Features.CatalogServices;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
@@ -16,22 +14,7 @@ public sealed class CreateCatalogServiceHandler(
         CreateCatalogServiceCommand command,
         CancellationToken cancellationToken = default)
     {
-        var validationResults = new List<ValidationResult>();
-        var isValid = Validator.TryValidateObject(
-            command,
-            new ValidationContext(command),
-            validationResults,
-            validateAllProperties: true);
-
-        if (!isValid)
-        {
-            var firstError = validationResults[0];
-            var member = firstError.MemberNames.FirstOrDefault();
-            var message = member is null
-                ? firstError.ErrorMessage
-                : $"{member}: {firstError.ErrorMessage}";
-            throw new ValidationException(message ?? "The command is invalid.");
-        }
+        CatalogServiceCommandValidator.ThrowIfInvalid(command);
 
         var catalogService = new CatalogService(
             command.Name,
@@ -39,7 +22,7 @@ public sealed class CreateCatalogServiceHandler(
             new Money(command.Price),
             command.EstimatedTimeInMinutes);
 
-        if (await repository.ExistsByNameAsync(catalogService.Name, cancellationToken))
+        if (await repository.ExistsByNameAsync(catalogService.Name, cancellationToken: cancellationToken))
             throw new ConflictException("Já existe um serviço com este nome.");
 
         repository.Add(catalogService);

@@ -114,6 +114,8 @@ public sealed class CatalogServicePersistenceTests(MySqlIntegrationFixture fixtu
             var repository = new CatalogServiceRepository(db);
             Assert.True(await repository.ExistsByNameAsync(catalogService.Name));
             Assert.False(await repository.ExistsByNameAsync($"Inexistente {Guid.NewGuid():N}"));
+            Assert.False(await repository.ExistsByNameAsync(catalogService.Name, catalogService.Id));
+            Assert.True(await repository.ExistsByNameAsync(catalogService.Name, Guid.NewGuid()));
         }
         finally
         {
