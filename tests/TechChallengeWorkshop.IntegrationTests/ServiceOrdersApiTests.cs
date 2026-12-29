@@ -223,6 +223,24 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
+    [Theory]
+    [InlineData(ServiceOrderStatusEnum.Received)]
+    [InlineData(ServiceOrderStatusEnum.Delivered)]
+    public async Task DeletingVehicleWithServiceOrder_ReturnsConflictAndKeepsEverything(ServiceOrderStatusEnum status)
+    {
+        var created = await OpenAsync();
+        await SetStatusAsync(created.Id, status);
+
+        using var response = await _client.DeleteAsync($"/api/vehicles/{_vehicle.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("O veículo possui ordens de serviço e não pode ser excluído.", problem?.Detail);
+        await using var db = _fixture.CreateContext();
+        Assert.True(await db.ServiceOrders.AnyAsync(s => s.Id == created.Id));
+        Assert.True(await db.Vehicles.AnyAsync(v => v.Id == _vehicle.Id));
+    }
+
     [Fact]
     public async Task Post_WithSimultaneousRequestsForTheSameVehicle_OpensOnlyOneServiceOrder()
     {
@@ -243,6 +261,22 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
                 .Where(s => s.VehicleId == _vehicle.Id)
                 .ExecuteUpdateAsync(update => update.SetProperty(s => s.Status, ServiceOrderStatusEnum.Delivered));
         }
+    }
+
+    [Fact]
+    public async Task OpeningWhileDeletingTheVehicle_KeepsOnlyOneOfTheOperations()
+    {
+        var open = _client.PostAsJsonAsync(Url, Body());
+        var delete = _client.DeleteAsync($"/api/vehicles/{_vehicle.Id}");
+
+        using var opened = await open;
+        using var deleted = await delete;
+
+        await using var db = _fixture.CreateContext();
+        var vehicleExists = await db.Vehicles.AnyAsync(v => v.Id == _vehicle.Id);
+        Assert.Equal(vehicleExists ? HttpStatusCode.Created : HttpStatusCode.BadRequest, opened.StatusCode);
+        Assert.Equal(vehicleExists ? HttpStatusCode.Conflict : HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(vehicleExists ? 1 : 0, await CountServiceOrdersAsync());
     }
 
     private async Task<ServiceOrderResponse> OpenAsync()

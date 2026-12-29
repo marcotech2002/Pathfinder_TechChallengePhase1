@@ -16,6 +16,7 @@ namespace TechChallengeWorkshop.UnitTests.VehicleUnitTests;
 public class VehicleHandlersTests
 {
     private readonly FakeVehicleRepository _vehicles;
+    private readonly FakeServiceOrderRepository _serviceOrders = new();
     private readonly FakeCustomerRepository _customers = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly Customer _customer = new(
@@ -123,7 +124,7 @@ public class VehicleHandlersTests
     public async Task Delete_ExistingVehicle_RemovesAndCommits()
     {
         var vehicle = AddVehicle("ABC1234");
-        var handler = new DeleteVehicleHandler(_vehicles, _unitOfWork);
+        var handler = new DeleteVehicleHandler(_vehicles, _serviceOrders, _unitOfWork);
 
         Assert.True(await handler.HandleAsync(vehicle.Id));
 
@@ -131,10 +132,27 @@ public class VehicleHandlersTests
         Assert.Equal(1, _unitOfWork.Commits);
     }
 
+    [Theory]
+    [InlineData(ServiceOrderStatusEnum.Received)]
+    [InlineData(ServiceOrderStatusEnum.Delivered)]
+    public async Task Delete_WithServiceOrders_ThrowsConflictAndKeepsTheVehicle(ServiceOrderStatusEnum status)
+    {
+        var vehicle = AddVehicle("ABC1234");
+        var serviceOrder = new ServiceOrder(vehicle.CustomerId, vehicle, Guid.NewGuid());
+        typeof(ServiceOrder).GetProperty(nameof(ServiceOrder.Status))!.SetValue(serviceOrder, status);
+        _serviceOrders.Items.Add(serviceOrder);
+        var handler = new DeleteVehicleHandler(_vehicles, _serviceOrders, _unitOfWork);
+
+        await Assert.ThrowsAsync<VehicleWithServiceOrdersException>(() => handler.HandleAsync(vehicle.Id));
+
+        Assert.Single(_vehicles.Items);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
     [Fact]
     public async Task Delete_WithUnknownId_ReturnsFalseAndDoesNotCommit()
     {
-        var handler = new DeleteVehicleHandler(_vehicles, _unitOfWork);
+        var handler = new DeleteVehicleHandler(_vehicles, _serviceOrders, _unitOfWork);
 
         Assert.False(await handler.HandleAsync(Guid.NewGuid()));
         Assert.Equal(0, _unitOfWork.Commits);
@@ -155,6 +173,21 @@ public class VehicleHandlersTests
         var vehicle = new Vehicle(_customer.Id, new Plate(plate), "Fiat", "Uno", 2010);
         _vehicles.Items.Add(vehicle);
         return vehicle;
+    }
+
+    private sealed class FakeServiceOrderRepository : IServiceOrderRepository
+    {
+        public List<ServiceOrder> Items { get; } = [];
+
+        public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
+            Guid vehicleId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ServiceOrder>>(Items.Where(s => s.VehicleId == vehicleId).ToArray());
+
+        public void Add(ServiceOrder serviceOrder) => Items.Add(serviceOrder);
     }
 
     private sealed class FakeVehicleRepository(FakeUnitOfWork unitOfWork) : IVehicleRepository
