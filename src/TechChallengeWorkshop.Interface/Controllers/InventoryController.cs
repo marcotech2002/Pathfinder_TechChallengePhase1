@@ -51,6 +51,7 @@ public sealed class InventoryController(
     [ProducesResponseType<InventoryBalanceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<InventoryBalanceResponse>> SetMinimumStock(
         Guid partConsumableId,
         [FromBody] SetMinimumStockRequest request,
