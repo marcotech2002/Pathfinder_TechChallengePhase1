@@ -11,6 +11,15 @@ public sealed class VehicleRepository(AppDbContext context) : IVehicleRepository
     public Task<Vehicle?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Vehicles.SingleOrDefaultAsync(vehicle => vehicle.Id == id, cancellationToken);
 
+    public async Task<Vehicle?> GetByIdWithLockAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var vehicles = await context.Vehicles
+            .FromSql($"SELECT * FROM vehicles WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        return vehicles.SingleOrDefault();
+    }
+
     public async Task<IReadOnlyList<Vehicle>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await context.Vehicles
             .AsNoTracking()

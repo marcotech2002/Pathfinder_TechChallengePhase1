@@ -15,7 +15,7 @@ namespace TechChallengeWorkshop.UnitTests.VehicleUnitTests;
 
 public class VehicleHandlersTests
 {
-    private readonly FakeVehicleRepository _vehicles = new();
+    private readonly FakeVehicleRepository _vehicles;
     private readonly FakeCustomerRepository _customers = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly Customer _customer = new(
@@ -24,7 +24,11 @@ public class VehicleHandlersTests
         "+5511987654321",
         "cliente@example.test");
 
-    public VehicleHandlersTests() => _customers.Items.Add(_customer);
+    public VehicleHandlersTests()
+    {
+        _vehicles = new(_unitOfWork);
+        _customers.Items.Add(_customer);
+    }
 
     private CreateVehicleHandler CreateHandler() => new(_vehicles, _customers, _unitOfWork);
 
@@ -153,12 +157,18 @@ public class VehicleHandlersTests
         return vehicle;
     }
 
-    private sealed class FakeVehicleRepository : IVehicleRepository
+    private sealed class FakeVehicleRepository(FakeUnitOfWork unitOfWork) : IVehicleRepository
     {
         public List<Vehicle> Items { get; } = [];
 
         public Task<Vehicle?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(v => v.Id == id));
+
+        public Task<Vehicle?> GetByIdWithLockAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            Assert.True(unitOfWork.IsInTransaction);
+            return GetByIdAsync(id, cancellationToken);
+        }
 
         public Task<IReadOnlyList<Vehicle>> GetAllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Vehicle>>(Items.ToArray());
@@ -207,6 +217,14 @@ public class VehicleHandlersTests
     private sealed class FakeUnitOfWork : IUnitOfWork
     {
         public int Commits { get; private set; }
+
+        public bool IsInTransaction { get; private set; }
+
+        public Task BeginTransactionAsync(CancellationToken cancellationToken = default)
+        {
+            IsInTransaction = true;
+            return Task.CompletedTask;
+        }
 
         public Task CommitAsync(CancellationToken cancellationToken = default)
         {

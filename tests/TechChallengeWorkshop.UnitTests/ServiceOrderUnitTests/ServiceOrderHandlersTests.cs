@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
+using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
@@ -12,6 +13,7 @@ namespace TechChallengeWorkshop.UnitTests.ServiceOrderUnitTests;
 
 public class ServiceOrderHandlersTests
 {
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeServiceOrderRepository _serviceOrders = new();
     private readonly Customer _customer = NewCustomer("52998224725");
     private readonly Customer _otherCustomer = NewCustomer("11144477735");
@@ -33,6 +35,7 @@ public class ServiceOrderHandlersTests
         Assert.Equal(_user.Id, result.ResponsibleId);
         Assert.Equal(ServiceOrderStatusEnum.Received, result.Status);
         Assert.Equal(saved.OpenedAt, result.OpenedAt);
+        Assert.Equal(1, _unitOfWork.Commits);
     }
 
     [Fact]
@@ -91,6 +94,7 @@ public class ServiceOrderHandlersTests
             () => OpenAsync(_customer.Id, _vehicle.Id, _user.Id));
 
         Assert.Single(_serviceOrders.Items);
+        Assert.Equal(1, _unitOfWork.Commits);
     }
 
     [Fact]
@@ -110,10 +114,15 @@ public class ServiceOrderHandlersTests
         new OpenServiceOrderHandler(
             _serviceOrders,
             new FakeCustomerRepository(_customer, _otherCustomer),
-            new FakeVehicleRepository(_vehicle),
-            new FakeUserRepository(_user)).HandleAsync(new(customerId, vehicleId, responsibleId));
+            new FakeVehicleRepository(_vehicle, _unitOfWork),
+            new FakeUserRepository(_user),
+            _unitOfWork).HandleAsync(new(customerId, vehicleId, responsibleId));
 
-    private void AssertNothingWasSaved() => Assert.Empty(_serviceOrders.Items);
+    private void AssertNothingWasSaved()
+    {
+        Assert.Empty(_serviceOrders.Items);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
 
     private static Customer NewCustomer(string cpf) =>
         new("Cliente Teste", new Document(cpf, DocumentTypeEnum.CPF), "+5511987654321", "cliente@example.test");
@@ -130,9 +139,24 @@ public class ServiceOrderHandlersTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ServiceOrder>>(Items.Where(s => s.VehicleId == vehicleId).ToArray());
 
-        public Task AddAsync(ServiceOrder serviceOrder, CancellationToken cancellationToken = default)
+        public void Add(ServiceOrder serviceOrder) => Items.Add(serviceOrder);
+    }
+
+    private sealed class FakeUnitOfWork : IUnitOfWork
+    {
+        public int Commits { get; private set; }
+
+        public bool IsInTransaction { get; private set; }
+
+        public Task BeginTransactionAsync(CancellationToken cancellationToken = default)
         {
-            Items.Add(serviceOrder);
+            IsInTransaction = true;
+            return Task.CompletedTask;
+        }
+
+        public Task CommitAsync(CancellationToken cancellationToken = default)
+        {
+            Commits++;
             return Task.CompletedTask;
         }
     }
@@ -146,10 +170,16 @@ public class ServiceOrderHandlersTests
             throw new NotSupportedException();
     }
 
-    private sealed class FakeVehicleRepository(Vehicle vehicle) : IVehicleRepository
+    private sealed class FakeVehicleRepository(Vehicle vehicle, FakeUnitOfWork unitOfWork) : IVehicleRepository
     {
         public Task<Vehicle?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(id == vehicle.Id ? vehicle : null);
+
+        public Task<Vehicle?> GetByIdWithLockAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            Assert.True(unitOfWork.IsInTransaction);
+            return GetByIdAsync(id, cancellationToken);
+        }
 
         public Task<IReadOnlyList<Vehicle>> GetAllAsync(CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();

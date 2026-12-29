@@ -5,11 +5,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Domain.ValueObjects;
-using TechChallengeWorkshop.Infrastructure.Persistence.Repositories;
 using TechChallengeWorkshop.Interface.Contracts.ServiceOrders;
 
 namespace TechChallengeWorkshop.IntegrationTests;
@@ -226,20 +224,25 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Add_WhenTheVehicleWasDeletedMeanwhile_ThrowsReferenceNotFoundAndDoesNotPersist()
+    public async Task Post_WithSimultaneousRequestsForTheSameVehicle_OpensOnlyOneServiceOrder()
     {
-        await using (var db = _fixture.CreateContext())
+        for (var round = 1; round <= 5; round++)
         {
-            await db.Vehicles.Where(v => v.Id == _vehicle.Id).ExecuteDeleteAsync();
+            var statuses = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+            {
+                using var response = await _client.PostAsJsonAsync(Url, Body());
+                return response.StatusCode;
+            }));
+
+            Assert.Single(statuses, HttpStatusCode.Created);
+            Assert.Equal(9, statuses.Count(status => status == HttpStatusCode.Conflict));
+            Assert.Equal(round, await CountServiceOrdersAsync());
+
+            await using var db = _fixture.CreateContext();
+            await db.ServiceOrders
+                .Where(s => s.VehicleId == _vehicle.Id)
+                .ExecuteUpdateAsync(update => update.SetProperty(s => s.Status, ServiceOrderStatusEnum.Delivered));
         }
-
-        await using var context = _fixture.CreateContext();
-        var repository = new ServiceOrderRepository(context);
-
-        await Assert.ThrowsAsync<ServiceOrderReferenceNotFoundException>(
-            () => repository.AddAsync(new ServiceOrder(_customer.Id, _vehicle, _attendant.Id)));
-
-        await AssertNoServiceOrderAsync();
     }
 
     private async Task<ServiceOrderResponse> OpenAsync()

@@ -10,5 +10,5 @@ public interface IServiceOrderRepository
         Guid vehicleId,
         CancellationToken cancellationToken = default);
 
-    Task AddAsync(ServiceOrder serviceOrder, CancellationToken cancellationToken = default);
+    void Add(ServiceOrder serviceOrder);
 }
