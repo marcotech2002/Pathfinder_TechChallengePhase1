@@ -54,6 +54,9 @@ public class LoginHandlerTests
 
     private sealed class FakeRepository(User user) : IUserRepository
     {
+        public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default) =>
             Task.FromResult(email == user.Email ? user : null);
     }

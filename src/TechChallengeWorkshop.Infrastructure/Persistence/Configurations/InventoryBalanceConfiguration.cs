@@ -9,6 +9,9 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations;
 // quantidade_reservada <= quantidade_fisica, quantidade_disponivel as a generated column
 public sealed class InventoryBalanceConfiguration : IEntityTypeConfiguration<InventoryBalance>
 {
+    // UnitOfWork recognizes the index by name when two operations create the same record
+    public const string UniqueItemIndexName = "UX_InventoryBalances_PartConsumableId";
+
     public void Configure(EntityTypeBuilder<InventoryBalance> builder)
     {
         builder.ToTable("inventory_balances", table =>
@@ -28,14 +31,18 @@ public sealed class InventoryBalanceConfiguration : IEntityTypeConfiguration<Inv
 
         builder.HasIndex(balance => balance.PartConsumableId)
             .IsUnique()
-            .HasDatabaseName("UX_InventoryBalances_PartConsumableId");
+            .HasDatabaseName(UniqueItemIndexName);
 
+        // Concurrency tokens: an update only succeeds if both quantities are still the ones that were read.
+        // Without them, two simultaneous withdrawals would overwrite each other
         builder.Property(balance => balance.PhysicalQuantity)
+            .IsConcurrencyToken()
             .HasConversion(quantity => quantity.Value, value => new Quantity(value))
             .HasPrecision(10, 3)
             .IsRequired();
 
         builder.Property(balance => balance.ReservedQuantity)
+            .IsConcurrencyToken()
             .HasConversion(quantity => quantity.Value, value => new Quantity(value))
             .HasPrecision(10, 3)
             .IsRequired();
