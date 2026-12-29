@@ -10,6 +10,7 @@ public sealed class GetCatalogServiceByIdHandler(ICatalogServiceRepository repos
     {
         var catalogService = await repository.GetByIdAsync(query.Id, cancellationToken);
 
-        return catalogService is null ? null : CatalogServiceResult.FromEntity(catalogService);
+        // A removed service is no longer part of the catalog, so it is reported as not found
+        return catalogService is { IsActive: true } ? CatalogServiceResult.FromEntity(catalogService) : null;
     }
 }

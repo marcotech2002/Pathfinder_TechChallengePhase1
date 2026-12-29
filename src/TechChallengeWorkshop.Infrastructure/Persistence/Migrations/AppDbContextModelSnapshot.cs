@@ -35,6 +35,10 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("estimated_time_in_minutes");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_active");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -119,11 +123,13 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .HasColumnName("part_consumable_id");
 
                     b.Property<decimal>("PhysicalQuantity")
+                        .IsConcurrencyToken()
                         .HasPrecision(10, 3)
                         .HasColumnType("decimal(10,3)")
                         .HasColumnName("physical_quantity");
 
                     b.Property<decimal>("ReservedQuantity")
+                        .IsConcurrencyToken()
                         .HasPrecision(10, 3)
                         .HasColumnType("decimal(10,3)")
                         .HasColumnName("reserved_quantity");
@@ -144,6 +150,55 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_InventoryBalances_ReservedNotAbovePhysical", "reserved_quantity <= physical_quantity");
 
                             t.HasCheckConstraint("CK_InventoryBalances_ReservedQuantity", "reserved_quantity >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.InventoryMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid>("PartConsumableId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("part_consumable_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ResponsibleId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("responsible_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inventory_movements");
+
+                    b.HasIndex("ResponsibleId")
+                        .HasDatabaseName("ix_inventory_movements_responsible_id");
+
+                    b.HasIndex("PartConsumableId", "OccurredAt")
+                        .HasDatabaseName("IX_InventoryMovements_PartConsumableId_OccurredAt");
+
+                    b.ToTable("inventory_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InventoryMovements_Quantity", "quantity > 0");
                         });
                 });
 
@@ -370,6 +425,23 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_inventory_balances_parts_consumables_part_consumable_id");
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.InventoryMovement", b =>
+                {
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.PartConsumable", null)
+                        .WithMany()
+                        .HasForeignKey("PartConsumableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inventory_movements_parts_consumables_part_consumable_id");
+
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsibleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inventory_movements_users_responsible_id");
                 });
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrder", b =>

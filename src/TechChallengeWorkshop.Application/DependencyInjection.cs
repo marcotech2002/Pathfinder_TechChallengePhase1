@@ -3,6 +3,8 @@ using TechChallengeWorkshop.Application.Features.Auth.Login;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
+using TechChallengeWorkshop.Application.Features.CatalogServices.ReactivateCatalogService;
+using TechChallengeWorkshop.Application.Features.CatalogServices.RemoveCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.UpdateCatalogService;
 using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
@@ -12,6 +14,9 @@ using TechChallengeWorkshop.Application.Features.Customers.UpdateCustomer;
 using TechChallengeWorkshop.Application.Features.InventoryBalances.GetInventoryBalanceByPartConsumableId;
 using TechChallengeWorkshop.Application.Features.InventoryBalances.GetInventoryBalances;
 using TechChallengeWorkshop.Application.Features.InventoryBalances.SetMinimumStock;
+using TechChallengeWorkshop.Application.Features.InventoryMovements.GetInventoryMovements;
+using TechChallengeWorkshop.Application.Features.InventoryMovements.RegisterInventoryMovement;
+using TechChallengeWorkshop.Application.Features.InventoryMovements.WriteOffInventory;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.CreatePartConsumable;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.DeactivatePartConsumable;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartConsumableById;
@@ -36,6 +41,8 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<GetCatalogServiceByIdHandler>();
             services.AddScoped<GetCatalogServicesHandler>();
             services.AddScoped<UpdateCatalogServiceHandler>();
+            services.AddScoped<RemoveCatalogServiceHandler>();
+            services.AddScoped<ReactivateCatalogServiceHandler>();
             services.AddScoped<LoginHandler>();
             services.AddScoped<CreateCustomerHandler>();
             services.AddScoped<CreateCustomerValidator>();
@@ -56,6 +63,9 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<GetInventoryBalancesHandler>();
             services.AddScoped<GetInventoryBalanceByPartConsumableIdHandler>();
             services.AddScoped<SetMinimumStockHandler>();
+            services.AddScoped<RegisterInventoryMovementHandler>();
+            services.AddScoped<WriteOffInventoryHandler>();
+            services.AddScoped<GetInventoryMovementsHandler>();
             services.AddScoped<OpenServiceOrderHandler>();
             services.AddScoped<GetServiceOrderByIdHandler>();
 

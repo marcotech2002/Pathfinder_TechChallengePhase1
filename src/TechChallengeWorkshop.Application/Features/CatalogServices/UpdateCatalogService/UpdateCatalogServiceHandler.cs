@@ -9,7 +9,7 @@ public sealed class UpdateCatalogServiceHandler(
     ICatalogServiceRepository repository,
     IUnitOfWork unitOfWork)
 {
-    // Returns null when no service has the given id
+    // Returns null when no active service has the given id
     public async Task<CatalogServiceResult?> HandleAsync(
         UpdateCatalogServiceCommand command,
         CancellationToken cancellationToken = default)
@@ -18,7 +18,9 @@ public sealed class UpdateCatalogServiceHandler(
 
         // Tracked lookup: the changes below are saved by the commit
         var catalogService = await repository.GetByIdForUpdateAsync(command.Id, cancellationToken);
-        if (catalogService is null)
+
+        // A removed service is no longer part of the catalog, so it cannot be edited
+        if (catalogService is not { IsActive: true })
             return null;
 
         catalogService.Update(

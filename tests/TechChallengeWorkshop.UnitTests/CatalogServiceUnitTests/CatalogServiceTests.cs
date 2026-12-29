@@ -95,6 +95,41 @@ public class CatalogServiceTests
     }
 
     [Fact]
+    public void Constructor_CreatesAnActiveService()
+    {
+        Assert.True(new CatalogService("Alinhamento", null, ValidPrice(), 30).IsActive);
+    }
+
+    [Fact]
+    public void Deactivate_RemovesTheServiceFromTheCatalogAndKeepsItsData()
+    {
+        var service = new CatalogService("Alinhamento", "Dianteiro", ValidPrice(), 30);
+        var originalId = service.Id;
+
+        service.Deactivate();
+
+        Assert.False(service.IsActive);
+        Assert.Equal(
+            (originalId, "Alinhamento", (string?)"Dianteiro", 120.50m, 30),
+            (service.Id, service.Name, service.Description, service.Price.Amount, service.EstimatedTimeInMinutes));
+    }
+
+    [Fact]
+    public void Reactivate_BringsARemovedServiceBackWithTheSameIdAndData()
+    {
+        var service = new CatalogService("Alinhamento", "Dianteiro", ValidPrice(), 30);
+        var originalId = service.Id;
+        service.Deactivate();
+
+        service.Reactivate();
+
+        Assert.True(service.IsActive);
+        Assert.Equal(
+            (originalId, "Alinhamento", (string?)"Dianteiro", 120.50m, 30),
+            (service.Id, service.Name, service.Description, service.Price.Amount, service.EstimatedTimeInMinutes));
+    }
+
+    [Fact]
     public void Update_WithValidData_ChangesTheDetailsAndKeepsTheId()
     {
         var service = new CatalogService("Alinhamento", "Dianteiro", ValidPrice(), 30);
