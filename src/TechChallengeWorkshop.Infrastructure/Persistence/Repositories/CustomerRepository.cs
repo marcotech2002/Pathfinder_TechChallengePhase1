@@ -34,6 +34,7 @@ public sealed class CustomerRepository : ICustomerRepository
     {
         return _dbContext.Customers
             .AsNoTracking()
+            .Include(customer => customer.Vehicles)
             .OrderBy(customer => customer.Name)
             .ThenBy(customer => customer.Id)
             .ToListAsync(cancellationToken);
@@ -45,6 +46,7 @@ public sealed class CustomerRepository : ICustomerRepository
     {
         return _dbContext.Customers
             .AsNoTracking()
+            .Include(customer => customer.Vehicles)
             .SingleOrDefaultAsync(customer => customer.Id == id, cancellationToken);
     }
 
@@ -53,6 +55,7 @@ public sealed class CustomerRepository : ICustomerRepository
         CancellationToken cancellationToken)
     {
         return _dbContext.Customers
+            .Include(customer => customer.Vehicles)
             .SingleOrDefaultAsync(customer => customer.Id == id, cancellationToken);
     }
 

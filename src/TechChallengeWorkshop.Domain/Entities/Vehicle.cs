@@ -17,6 +17,7 @@ public sealed class Vehicle : Entity
     public static int MaxYear => DateTime.UtcNow.Year + 1;
 
     public Guid CustomerId { get; private set; }
+    public Customer Customer { get; private set; } = null!;
 
     public Plate LicensePlate { get; private set; } = null!;
 

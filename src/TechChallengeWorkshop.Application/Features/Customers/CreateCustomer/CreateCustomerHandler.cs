@@ -55,6 +55,7 @@ public sealed class CreateCustomerHandler
             customer.Document.Number,
             customer.Phone,
             customer.Email,
-            customer.RegistrationDate);
+            customer.RegistrationDate,
+            []);
     }
 }

@@ -12,6 +12,7 @@ namespace TechChallengeWorkshop.Domain.Entities
         public string Phone { get; private set; } = null!;
         public string Email { get; private set; } = null!;
         public DateTime RegistrationDate { get; private set; }
+        public ICollection<Vehicle> Vehicles { get; private set; } = [];
 
         private Customer()
         {

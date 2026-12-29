@@ -1,4 +1,5 @@
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
+using TechChallengeWorkshop.Application.Features.Vehicles;
 
 namespace TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
 
@@ -26,6 +27,7 @@ public sealed class GetCustomerByIdHandler
             customer.Document.Number,
             customer.Phone,
             customer.Email,
-            customer.RegistrationDate);
+            customer.RegistrationDate,
+            customer.Vehicles.Select(VehicleResult.FromEntity).ToArray());
     }
 }

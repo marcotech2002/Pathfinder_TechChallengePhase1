@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Domain.ValueObjects;
+using TechChallengeWorkshop.Interface.Contracts.Customers;
 using TechChallengeWorkshop.Interface.Contracts.Vehicles;
 
 namespace TechChallengeWorkshop.IntegrationTests;
@@ -15,6 +18,10 @@ namespace TechChallengeWorkshop.IntegrationTests;
 public sealed class VehiclesApiTests : IAsyncLifetime
 {
     private const string Url = "/api/vehicles";
+    private static readonly JsonSerializerOptions CustomerJson = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     private readonly MySqlIntegrationFixture _fixture;
     private readonly ApiFactory _factory;
@@ -105,6 +112,48 @@ public sealed class VehiclesApiTests : IAsyncLifetime
 
         var retrieved = await _client.GetFromJsonAsync<VehicleResponse>(response.Headers.Location);
         Assert.Equal(created, retrieved);
+    }
+
+    [Fact]
+    public async Task GetCustomerById_ReturnsOnlyVehiclesAssociatedWithThatCustomer()
+    {
+        var expectedVehicle = await CreateVehicleAsync(NewPlate());
+        var otherCustomer = new Customer(
+            "Outro Cliente",
+            NewCpf(),
+            "+5511987654321",
+            $"it-{Guid.NewGuid():N}@example.test");
+        var otherCustomerVehicle = new Vehicle(
+            otherCustomer.Id,
+            new Plate(NewPlate()),
+            "Fiat",
+            "Uno",
+            2010);
+
+        try
+        {
+            await using (var db = _fixture.CreateContext())
+            {
+                db.Customers.Add(otherCustomer);
+                db.Vehicles.Add(otherCustomerVehicle);
+                await db.SaveChangesAsync();
+            }
+
+            var customer = await _client.GetFromJsonAsync<CustomerResponse>(
+                $"/api/customers/{_customer.Id}",
+                CustomerJson);
+
+            Assert.NotNull(customer);
+            var associatedVehicle = Assert.Single(customer.Vehicles);
+            Assert.Equal(expectedVehicle.Id, associatedVehicle.Id);
+            Assert.Equal(_customer.Id, associatedVehicle.CustomerId);
+        }
+        finally
+        {
+            await using var db = _fixture.CreateContext();
+            await db.Vehicles.Where(vehicle => vehicle.CustomerId == otherCustomer.Id).ExecuteDeleteAsync();
+            await db.Customers.Where(customer => customer.Id == otherCustomer.Id).ExecuteDeleteAsync();
+        }
     }
 
     [Theory]

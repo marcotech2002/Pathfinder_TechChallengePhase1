@@ -147,5 +147,6 @@ public sealed class CustomersController : ControllerBase
             result.DocumentNumber,
             result.Phone,
             result.Email,
-            result.RegistrationDate);
+            result.RegistrationDate,
+            result.Vehicles.Select(TechChallengeWorkshop.Interface.Contracts.Vehicles.VehicleResponse.FromResult).ToArray());
 }
