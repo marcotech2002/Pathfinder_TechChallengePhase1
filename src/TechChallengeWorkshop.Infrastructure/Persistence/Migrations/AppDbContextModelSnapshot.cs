@@ -35,6 +35,10 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("estimated_time_in_minutes");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_active");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)

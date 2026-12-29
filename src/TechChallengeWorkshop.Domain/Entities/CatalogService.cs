@@ -15,6 +15,10 @@ namespace TechChallengeWorkshop.Domain.Entities
         public Money Price { get; private set; } = null!;
         public int EstimatedTimeInMinutes { get; private set; }
 
+        // Column "ativo" in the ERD. A removed service is only deactivated, never deleted,
+        // so quotes and work orders that reference it keep their history
+        public bool IsActive { get; private set; }
+
         private CatalogService()
         {
         }
@@ -22,7 +26,14 @@ namespace TechChallengeWorkshop.Domain.Entities
         public CatalogService(string name, string? description, Money price, int estimatedTimeInMinutes)
         {
             SetDetails(name, description, price, estimatedTimeInMinutes);
+            IsActive = true;
         }
+
+        // Removes the service from the catalog: it leaves the listing and the lookup, but the record stays
+        public void Deactivate() => IsActive = false;
+
+        // Brings a removed service back with the same identifier and data, so its name does not stay locked
+        public void Reactivate() => IsActive = true;
 
         // The identifier never changes. Quotes already issued keep their own copy of the price,
         // so an update here must not (and does not) rewrite them

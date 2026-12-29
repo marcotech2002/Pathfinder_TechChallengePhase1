@@ -8,7 +8,7 @@ public sealed class GetCatalogServicesHandler(ICatalogServiceRepository reposito
         GetCatalogServicesQuery query,
         CancellationToken cancellationToken = default)
     {
-        var catalogServices = await repository.GetAllAsync(cancellationToken);
+        var catalogServices = await repository.GetAllActiveAsync(cancellationToken);
 
         return catalogServices.Select(CatalogServiceResult.FromEntity).ToArray();
     }

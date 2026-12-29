@@ -30,6 +30,9 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations
 
             builder.Property(s => s.EstimatedTimeInMinutes)
                 .IsRequired();
+
+            builder.Property(s => s.IsActive)
+                .IsRequired();
         }
     }
 }

@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
+using TechChallengeWorkshop.Application.Features.CatalogServices.ReactivateCatalogService;
+using TechChallengeWorkshop.Application.Features.CatalogServices.RemoveCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.UpdateCatalogService;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Interface.Contracts.CatalogServices;
@@ -12,12 +14,14 @@ namespace TechChallengeWorkshop.Interface.Controllers;
 [ApiController]
 [Route("api/catalog-services")]
 // Every signed-in profile reads the catalog (the fallback policy requires login);
-// only the manager creates or edits services: mark each write action with the Manager role
+// only the manager creates, edits, removes or reactivates services: mark each write action with the Manager role
 public sealed class CatalogServicesController(
     CreateCatalogServiceHandler createHandler,
     GetCatalogServiceByIdHandler getByIdHandler,
     GetCatalogServicesHandler getAllHandler,
-    UpdateCatalogServiceHandler updateHandler) : ControllerBase
+    UpdateCatalogServiceHandler updateHandler,
+    RemoveCatalogServiceHandler removeHandler,
+    ReactivateCatalogServiceHandler reactivateHandler) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
@@ -80,6 +84,31 @@ public sealed class CatalogServicesController(
         var result = await updateHandler.HandleAsync(command, cancellationToken);
 
         return result is null ? CatalogServiceNotFound() : Ok(CatalogServiceResponse.FromResult(result));
+    }
+
+    // Removes the service from the catalog. The record is kept as inactive, so history that references it is preserved
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> Remove(Guid id, CancellationToken cancellationToken)
+    {
+        var removed = await removeHandler.HandleAsync(new RemoveCatalogServiceCommand(id), cancellationToken);
+
+        return removed ? NoContent() : CatalogServiceNotFound();
+    }
+
+    // Brings a removed service back to the catalog with the same identifier, so its name is not locked forever.
+    // Reactivating an active service changes nothing and also returns 204
+    [HttpPatch("{id:guid}/reactivate")]
+    [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> Reactivate(Guid id, CancellationToken cancellationToken)
+    {
+        var reactivated = await reactivateHandler.HandleAsync(new ReactivateCatalogServiceCommand(id), cancellationToken);
+
+        return reactivated ? NoContent() : CatalogServiceNotFound();
     }
 
     private ObjectResult CatalogServiceNotFound() => Problem(

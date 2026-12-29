@@ -40,6 +40,200 @@ public sealed class CatalogServicesApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, put.StatusCode);
+
+        using var delete = await anonymous.DeleteAsync($"{Url}/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.Unauthorized, delete.StatusCode);
+
+        using var reactivate = await anonymous.PatchAsync($"{Url}/{Guid.NewGuid()}/reactivate", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, reactivate.StatusCode);
+    }
+
+    // Issue #12: after removal the service is not listed and cannot be retrieved as active,
+    // while the record and its values are kept for the history that references it
+    [Fact]
+    public async Task Delete_RemovesTheServiceFromTheListingAndTheLookupButKeepsTheRecord()
+    {
+        var created = await CreateServiceAsync($"Remoção {Guid.NewGuid():N}");
+        var kept = await CreateServiceAsync($"Mantido {Guid.NewGuid():N}");
+
+        try
+        {
+            using var delete = await _client.DeleteAsync($"{Url}/{created.Id}");
+
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+            using var get = await _client.GetAsync($"{Url}/{created.Id}");
+            Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+            var problem = await get.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal("Catalog service not found", problem?.Title);
+
+            var listed = await _client.GetFromJsonAsync<List<CatalogServiceResponse>>(Url);
+            Assert.DoesNotContain(listed!, s => s.Id == created.Id);
+            Assert.Contains(kept, listed!);
+
+            await using var db = _fixture.CreateContext();
+            var stored = await db.CatalogServices.AsNoTracking().SingleAsync(s => s.Id == created.Id);
+            Assert.False(stored.IsActive);
+            Assert.Equal(
+                (created.Name, created.Price, created.EstimatedTimeInMinutes),
+                (stored.Name, stored.Price.Amount, stored.EstimatedTimeInMinutes));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id, kept.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Delete_WithUnknownOrAlreadyRemovedId_ReturnsNotFound()
+    {
+        var created = await CreateServiceAsync($"Remoção dupla {Guid.NewGuid():N}");
+
+        try
+        {
+            using var first = await _client.DeleteAsync($"{Url}/{created.Id}");
+            using var second = await _client.DeleteAsync($"{Url}/{created.Id}");
+            using var unknown = await _client.DeleteAsync($"{Url}/{Guid.NewGuid()}");
+
+            Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, second.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+            var problem = await unknown.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal("Catalog service not found", problem?.Title);
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Put_OfARemovedService_ReturnsNotFoundAndKeepsTheRecord()
+    {
+        var created = await CreateServiceAsync($"Removido {Guid.NewGuid():N}");
+
+        try
+        {
+            using var delete = await _client.DeleteAsync($"{Url}/{created.Id}");
+            using var put = await _client.PutAsJsonAsync($"{Url}/{created.Id}", new
+            {
+                name = $"Reeditado {Guid.NewGuid():N}",
+                price = 1m,
+                estimatedTimeInMinutes = 1
+            });
+
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, put.StatusCode);
+
+            await using var db = _fixture.CreateContext();
+            var stored = await db.CatalogServices.AsNoTracking().SingleAsync(s => s.Id == created.Id);
+            Assert.Equal((created.Name, created.Price, false), (stored.Name, stored.Price.Amount, stored.IsActive));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    // The name stays unique (ERD "nome UK"), including removed services: the conflict points to the
+    // removed service, and reactivating it brings it back with the same identifier and data
+    [Fact]
+    public async Task Post_WithTheNameOfARemovedService_ReturnsConflictWithItsIdAndReactivationBringsItBack()
+    {
+        var created = await CreateServiceAsync($"Nome reservado {Guid.NewGuid():N}");
+
+        try
+        {
+            using var delete = await _client.DeleteAsync($"{Url}/{created.Id}");
+            using var post = await _client.PostAsJsonAsync(Url, new { name = created.Name, price = 10m, estimatedTimeInMinutes = 10 });
+
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, post.StatusCode);
+            var problem = await post.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Contains("removido", problem?.Detail);
+            Assert.Contains(created.Id.ToString(), problem?.Detail);
+
+            using var reactivate = await _client.PatchAsync($"{Url}/{created.Id}/reactivate", null);
+
+            Assert.Equal(HttpStatusCode.NoContent, reactivate.StatusCode);
+            Assert.Equal(created, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
+            var listed = await _client.GetFromJsonAsync<List<CatalogServiceResponse>>(Url);
+            Assert.Contains(created, listed!);
+
+            await using var db = _fixture.CreateContext();
+            Assert.Equal(1, await db.CatalogServices.CountAsync(s => s.Name == created.Name));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Reactivate_ActiveService_ReturnsNoContentAndUnknownIdReturnsNotFound()
+    {
+        var created = await CreateServiceAsync($"Já ativo {Guid.NewGuid():N}");
+
+        try
+        {
+            using var active = await _client.PatchAsync($"{Url}/{created.Id}/reactivate", null);
+            using var unknown = await _client.PatchAsync($"{Url}/{Guid.NewGuid()}/reactivate", null);
+
+            Assert.Equal(HttpStatusCode.NoContent, active.StatusCode);
+            Assert.Equal(created, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+            var problem = await unknown.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal("Catalog service not found", problem?.Title);
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData(UserRoleEnum.Attendant)]
+    [InlineData(UserRoleEnum.Mechanic)]
+    public async Task Reactivate_ByNonManagerProfile_ReturnsForbiddenAndKeepsTheServiceRemoved(UserRoleEnum role)
+    {
+        var created = await CreateServiceAsync($"Perfil reativação {Guid.NewGuid():N}");
+        using var client = _factory.CreateAuthenticatedClient(role);
+
+        try
+        {
+            using var delete = await _client.DeleteAsync($"{Url}/{created.Id}");
+            using var response = await client.PatchAsync($"{Url}/{created.Id}/reactivate", null);
+
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            using var get = await _client.GetAsync($"{Url}/{created.Id}");
+            Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData(UserRoleEnum.Attendant)]
+    [InlineData(UserRoleEnum.Mechanic)]
+    public async Task Delete_ByNonManagerProfile_ReturnsForbiddenAndKeepsTheService(UserRoleEnum role)
+    {
+        var created = await CreateServiceAsync($"Perfil remoção {Guid.NewGuid():N}");
+        using var client = _factory.CreateAuthenticatedClient(role);
+
+        try
+        {
+            using var response = await client.DeleteAsync($"{Url}/{created.Id}");
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal(created, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
+        }
     }
 
     // Issue #11: valid changes are persisted and reflected in queries; the identifier cannot be changed
@@ -233,6 +427,31 @@ public sealed class CatalogServicesApiTests : IDisposable
         {
             await using var db = _fixture.CreateContext();
             await db.CatalogServices.Where(s => s.Name.StartsWith(prefix)).ExecuteDeleteAsync();
+        }
+    }
+
+    // Authorization runs before the handler: a profile that cannot create gets 403, never the 409
+    // that would reveal the identifier of a removed service
+    [Theory]
+    [InlineData(UserRoleEnum.Attendant)]
+    [InlineData(UserRoleEnum.Mechanic)]
+    public async Task Post_ByNonManagerWithTheNameOfARemovedService_ReturnsForbiddenWithoutItsId(UserRoleEnum role)
+    {
+        var created = await CreateServiceAsync($"Removido sem permissão {Guid.NewGuid():N}");
+        using var client = _factory.CreateAuthenticatedClient(role);
+
+        try
+        {
+            using var delete = await _client.DeleteAsync($"{Url}/{created.Id}");
+            using var post = await client.PostAsJsonAsync(Url, new { name = created.Name, price = 10m, estimatedTimeInMinutes = 10 });
+
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
+            Assert.DoesNotContain(created.Id.ToString(), await post.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            await DeleteServicesAsync(created.Id);
         }
     }
 

@@ -3,6 +3,8 @@ using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.CatalogServices.CreateCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServiceById;
 using TechChallengeWorkshop.Application.Features.CatalogServices.GetCatalogServices;
+using TechChallengeWorkshop.Application.Features.CatalogServices.ReactivateCatalogService;
+using TechChallengeWorkshop.Application.Features.CatalogServices.RemoveCatalogService;
 using TechChallengeWorkshop.Application.Features.CatalogServices.UpdateCatalogService;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
@@ -65,6 +67,23 @@ public class CatalogServiceHandlersTests
         await Assert.ThrowsAsync<ConflictException>(
             () => handler.HandleAsync(new("  Troca de óleo  ", null, 120m, 45)));
 
+        Assert.Single(_repository.Items);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Create_WithTheNameOfARemovedService_ThrowsConflictPointingToItsReactivation()
+    {
+        var removed = new CatalogService("Troca de óleo", null, new Money(90m), 30);
+        removed.Deactivate();
+        _repository.Add(removed);
+        var handler = new CreateCatalogServiceHandler(_repository, _unitOfWork);
+
+        var conflict = await Assert.ThrowsAsync<ConflictException>(
+            () => handler.HandleAsync(new("Troca de óleo", null, 120m, 45)));
+
+        Assert.Contains("removido", conflict.Message);
+        Assert.Contains(removed.Id.ToString(), conflict.Message);
         Assert.Single(_repository.Items);
         Assert.Equal(0, _unitOfWork.Commits);
     }
@@ -179,6 +198,113 @@ public class CatalogServiceHandlersTests
         Assert.Equal(0, _unitOfWork.Commits);
     }
 
+    [Fact]
+    public async Task Remove_ActiveService_DeactivatesItThroughTheTrackedLookupAndCommitsOnce()
+    {
+        var existing = new CatalogService("Alinhamento", "Dianteiro", new Money(90m), 30);
+        _repository.Add(existing);
+
+        var removed = await new RemoveCatalogServiceHandler(_repository, _unitOfWork).HandleAsync(new(existing.Id));
+
+        Assert.True(removed);
+        Assert.False(existing.IsActive);
+        // The record keeps its data, so history that references it is preserved
+        Assert.Equal(("Alinhamento", 90m, 30), (existing.Name, existing.Price.Amount, existing.EstimatedTimeInMinutes));
+        Assert.Single(_repository.Items);
+        Assert.Equal((1, 0), (_repository.ForUpdateLookups, _repository.ReadOnlyLookups));
+        Assert.Equal(1, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Remove_WithUnknownId_ReturnsFalseAndDoesNotCommit()
+    {
+        var removed = await new RemoveCatalogServiceHandler(_repository, _unitOfWork).HandleAsync(new(Guid.NewGuid()));
+
+        Assert.False(removed);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Remove_AlreadyRemovedService_ReturnsFalseAndDoesNotCommit()
+    {
+        var existing = new CatalogService("Alinhamento", null, new Money(90m), 30);
+        existing.Deactivate();
+        _repository.Add(existing);
+
+        var removed = await new RemoveCatalogServiceHandler(_repository, _unitOfWork).HandleAsync(new(existing.Id));
+
+        Assert.False(removed);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task RemovedService_IsNotFoundByIdAndIsLeftOutOfTheListing()
+    {
+        var active = new CatalogService("Alinhamento", null, new Money(90m), 30);
+        var removed = new CatalogService("Balanceamento", null, new Money(80m), 20);
+        removed.Deactivate();
+        _repository.Add(active);
+        _repository.Add(removed);
+
+        Assert.Null(await new GetCatalogServiceByIdHandler(_repository).HandleAsync(new(removed.Id)));
+        var listed = await new GetCatalogServicesHandler(_repository).HandleAsync(new());
+        Assert.Equal([active.Id], listed.Select(s => s.Id));
+    }
+
+    [Fact]
+    public async Task Update_OfARemovedService_ReturnsNullAndDoesNotCommit()
+    {
+        var removed = new CatalogService("Alinhamento", null, new Money(90m), 30);
+        removed.Deactivate();
+        _repository.Add(removed);
+
+        var response = await new UpdateCatalogServiceHandler(_repository, _unitOfWork)
+            .HandleAsync(new(removed.Id, "Alinhamento 3D", null, 150m, 50));
+
+        Assert.Null(response);
+        Assert.Equal("Alinhamento", removed.Name);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Reactivate_RemovedService_BringsItBackThroughTheTrackedLookupAndCommitsOnce()
+    {
+        var existing = new CatalogService("Alinhamento", "Dianteiro", new Money(90m), 30);
+        existing.Deactivate();
+        _repository.Add(existing);
+
+        var reactivated = await new ReactivateCatalogServiceHandler(_repository, _unitOfWork).HandleAsync(new(existing.Id));
+
+        Assert.True(reactivated);
+        Assert.True(existing.IsActive);
+        Assert.Equal(("Alinhamento", 90m, 30), (existing.Name, existing.Price.Amount, existing.EstimatedTimeInMinutes));
+        Assert.Equal((1, 0), (_repository.ForUpdateLookups, _repository.ReadOnlyLookups));
+        Assert.Equal(1, _unitOfWork.Commits);
+        Assert.NotNull(await new GetCatalogServiceByIdHandler(_repository).HandleAsync(new(existing.Id)));
+    }
+
+    [Fact]
+    public async Task Reactivate_ActiveService_ReturnsTrueWithoutCommitting()
+    {
+        var existing = new CatalogService("Alinhamento", null, new Money(90m), 30);
+        _repository.Add(existing);
+
+        var reactivated = await new ReactivateCatalogServiceHandler(_repository, _unitOfWork).HandleAsync(new(existing.Id));
+
+        Assert.True(reactivated);
+        Assert.True(existing.IsActive);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Reactivate_WithUnknownId_ReturnsFalseAndDoesNotCommit()
+    {
+        var reactivated = await new ReactivateCatalogServiceHandler(_repository, _unitOfWork).HandleAsync(new(Guid.NewGuid()));
+
+        Assert.False(reactivated);
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
     private sealed class FakeRepository : ICatalogServiceRepository
     {
         public List<CatalogService> Items { get; } = [];
@@ -196,6 +322,9 @@ public class CatalogServiceHandlersTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.Any(s => s.Name == name && s.Id != exceptId));
 
+        public Task<CatalogService?> GetByNameAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.SingleOrDefault(s => s.Name == name));
+
         public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             ReadOnlyLookups++;
@@ -208,8 +337,8 @@ public class CatalogServiceHandlersTests
             return Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
         }
 
-        public Task<IReadOnlyList<CatalogService>> GetAllAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<CatalogService>>(Items.ToList());
+        public Task<IReadOnlyList<CatalogService>> GetAllActiveAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<CatalogService>>(Items.Where(s => s.IsActive).ToList());
     }
 
     private sealed class FakeUnitOfWork : IUnitOfWork

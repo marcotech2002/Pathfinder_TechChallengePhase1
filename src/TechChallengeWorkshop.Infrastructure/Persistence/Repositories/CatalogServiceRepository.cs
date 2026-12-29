@@ -17,15 +17,19 @@ public sealed class CatalogServiceRepository(AppDbContext context) : ICatalogSer
             s => s.Name == name && (exceptId == null || s.Id != exceptId),
             cancellationToken);
 
+    public Task<CatalogService?> GetByNameAsync(string name, CancellationToken cancellationToken = default) =>
+        context.CatalogServices.AsNoTracking().SingleOrDefaultAsync(s => s.Name == name, cancellationToken);
+
     public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.CatalogServices.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 
     public Task<CatalogService?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.CatalogServices.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<CatalogService>> GetAllAsync(CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<CatalogService>> GetAllActiveAsync(CancellationToken cancellationToken = default) =>
         await context.CatalogServices
             .AsNoTracking()
+            .Where(s => s.IsActive)
             .OrderBy(s => s.Name)
             .ToListAsync(cancellationToken);
 }
