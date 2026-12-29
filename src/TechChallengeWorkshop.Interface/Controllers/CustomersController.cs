@@ -118,7 +118,7 @@ public sealed class CustomersController : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [EndpointSummary("Delete a customer by ID")]
-    [EndpointDescription("Delete a customer using its stable identifier.")]
+    [EndpointDescription("Deletes a customer by its stable identifier. Deletion is rejected when related records exist.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -136,8 +136,8 @@ public sealed class CustomersController : ControllerBase
 
     private ObjectResult CustomerNotFound() => Problem(
         statusCode: StatusCodes.Status404NotFound,
-        title: "Customer not found",
-        detail: "No customer exists with the specified identifier.");
+        title: "Cliente não encontrado",
+        detail: "Não existe cliente com o identificador informado.");
 
     private static CustomerResponse ToResponse(
         TechChallengeWorkshop.Application.Features.Customers.CustomerResult result) => new(

@@ -26,7 +26,7 @@ public sealed class PartConsumableDescriptionTooLongException(int maxLength)
 public sealed class InvalidPartConsumableTypeException : DomainException
 {
     public InvalidPartConsumableTypeException()
-        : base("O tipo deve ser peça (Part) ou insumo (Consumable).") { }
+        : base("O tipo deve ser peça ou insumo.") { }
 }
 
 public sealed class InactivePartConsumableException : DomainException

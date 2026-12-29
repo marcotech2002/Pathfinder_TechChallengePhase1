@@ -20,7 +20,7 @@ public sealed class BearerSecurityTransformer : IOpenApiDocumentTransformer, IOp
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
             BearerFormat = "JWT",
-            Description = "Token obtido em POST /api/auth/login."
+            Description = "Obtain a bearer token from POST /api/auth/login and include it in the Authorization header."
         };
 
         return Task.CompletedTask;
@@ -42,7 +42,11 @@ public sealed class BearerSecurityTransformer : IOpenApiDocumentTransformer, IOp
         operation.Responses ??= [];
         operation.Responses.TryAdd("401", new OpenApiResponse
         {
-            Description = "Token ausente, inválido ou expirado."
+            Description = "The access token is missing, invalid, or expired."
+        });
+        operation.Responses.TryAdd("403", new OpenApiResponse
+        {
+            Description = "The authenticated user does not have permission to perform this operation."
         });
 
         return Task.CompletedTask;

@@ -23,6 +23,8 @@ public sealed class PartsConsumablesController(
 {
     [HttpPost]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Create a part or consumable")]
+    [EndpointDescription("Registers a part or consumable for workshop operations and inventory control. Requires the Manager role.")]
     [ProducesResponseType<PartConsumableResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -44,6 +46,8 @@ public sealed class PartsConsumablesController(
     }
 
     [HttpGet]
+    [EndpointSummary("List parts and consumables")]
+    [EndpointDescription("Returns all registered parts and consumables, including their active status and current catalog data.")]
     [ProducesResponseType<IReadOnlyList<PartConsumableResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<PartConsumableResponse>>> GetAll(CancellationToken cancellationToken)
     {
@@ -53,6 +57,8 @@ public sealed class PartsConsumablesController(
     }
 
     [HttpGet("{id:guid}")]
+    [EndpointSummary("Get a part or consumable")]
+    [EndpointDescription("Returns a part or consumable by its unique identifier.")]
     [ProducesResponseType<PartConsumableResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<PartConsumableResponse>> GetById(Guid id, CancellationToken cancellationToken)
@@ -64,6 +70,8 @@ public sealed class PartsConsumablesController(
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Update a part or consumable")]
+    [EndpointDescription("Replaces the editable data of a part or consumable. Requires the Manager role.")]
     [ProducesResponseType<PartConsumableResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -89,6 +97,8 @@ public sealed class PartsConsumablesController(
     // Not a DELETE: the item stays available for historical viewing
     [HttpPatch("{id:guid}/deactivate")]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Deactivate a part or consumable")]
+    [EndpointDescription("Marks an item inactive while retaining it for historical records. Requires the Manager role.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
@@ -102,6 +112,6 @@ public sealed class PartsConsumablesController(
 
     private ObjectResult PartConsumableNotFound() => Problem(
         statusCode: StatusCodes.Status404NotFound,
-        title: "Part or consumable not found",
-        detail: "No part or consumable exists with the specified identifier.");
+        title: "Peça ou insumo não encontrado",
+        detail: "Não existe peça ou insumo com o identificador informado.");
 }
