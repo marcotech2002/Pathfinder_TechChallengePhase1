@@ -10,7 +10,7 @@ public sealed record Plate
     public const int Length = 7;
 
     private static readonly Regex PlateRegex = new(
-        "^[A-Z]{3}-?[0-9][A-Z0-9][0-9]{2}$",
+        "^[A-Z]{3}(?:-?[0-9]{4}|[0-9][A-Z][0-9]{2})$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public string Number { get; }

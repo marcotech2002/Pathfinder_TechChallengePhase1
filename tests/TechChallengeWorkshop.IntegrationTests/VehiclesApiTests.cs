@@ -94,7 +94,7 @@ public sealed class VehiclesApiTests : IAsyncLifetime
     public async Task Post_WithValidData_ReturnsCreatedWithTheNormalizedPlate()
     {
         var plate = NewPlate();
-        using var response = await _client.PostAsJsonAsync(Url, Body(plate.Insert(3, "-").ToLowerInvariant()));
+        using var response = await _client.PostAsJsonAsync(Url, Body(plate.ToLowerInvariant()));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<VehicleResponse>();
@@ -143,13 +143,64 @@ public sealed class VehiclesApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Post_WithInvalidPlateFormat_ReturnsTheDomainMessage()
+    public async Task Post_WithOldPlateFormat_ReturnsCreated()
     {
-        using var response = await _client.PostAsJsonAsync(Url, Body("INVALIDA"));
+        var plate = NewOldPlate();
 
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        using var response = await _client.PostAsJsonAsync(Url, Body(plate.Insert(3, "-")));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<VehicleResponse>();
+        Assert.Equal(plate, created?.LicensePlate);
+    }
+
+    [Theory]
+    [InlineData("INVALIDA")]
+    [InlineData("ABC-1D23")]
+    public async Task Post_WithInvalidPlate_ReturnsBadRequestForLicensePlate(string plate)
+    {
+        using var response = await _client.PostAsJsonAsync(Url, Body(plate));
+
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("O número da placa informado não é válido. Use o formato ABC1234 ou ABC1D23.", problem?.Detail);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Contains("LicensePlate", problem!.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Put_WithOldPlateFormat_ReturnsUpdatedVehicle()
+    {
+        var created = await CreateVehicleAsync(NewPlate());
+        var oldPlate = NewOldPlate();
+
+        using var response = await _client.PutAsJsonAsync($"{Url}/{created.Id}", new
+        {
+            licensePlate = oldPlate.Insert(3, "-"),
+            brand = created.Brand,
+            model = created.Model,
+            year = created.Year
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = await response.Content.ReadFromJsonAsync<VehicleResponse>();
+        Assert.Equal(oldPlate, updated?.LicensePlate);
+    }
+
+    [Fact]
+    public async Task Put_WithInvalidPlate_ReturnsBadRequestForLicensePlate()
+    {
+        var created = await CreateVehicleAsync(NewPlate());
+
+        using var response = await _client.PutAsJsonAsync($"{Url}/{created.Id}", new
+        {
+            licensePlate = "ABC-1D23",
+            brand = created.Brand,
+            model = created.Model,
+            year = created.Year
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Contains("LicensePlate", problem!.Errors.Keys);
     }
 
     [Fact]
@@ -163,13 +214,13 @@ public sealed class VehiclesApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Post_WithPlateAlreadyRegisteredInAnotherFormat_ReturnsConflict()
+    public async Task Post_WithPlateAlreadyRegisteredWithDifferentCasing_ReturnsConflict()
     {
         var plate = NewPlate();
         using var first = await _client.PostAsJsonAsync(Url, Body(plate));
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-        using var second = await _client.PostAsJsonAsync(Url, Body(plate.Insert(3, "-").ToLowerInvariant()));
+        using var second = await _client.PostAsJsonAsync(Url, Body(plate.ToLowerInvariant()));
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         var problem = await second.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -277,6 +328,14 @@ public sealed class VehiclesApiTests : IAsyncLifetime
         model = "Uno",
         year = 2010
     };
+
+    private static string NewOldPlate()
+    {
+        const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        char Letter() => letters[Random.Shared.Next(letters.Length)];
+
+        return $"{Letter()}{Letter()}{Letter()}{Random.Shared.Next(1000, 10000)}";
+    }
 
     // Random Mercosul plate (ABC1D23), so parallel runs never share a plate
     private static string NewPlate()

@@ -9,7 +9,7 @@ public class PlateTests
     [InlineData("ABC1234", "ABC1234")]   // old format
     [InlineData("ABC1D23", "ABC1D23")]   // Mercosul
     [InlineData("ABC-1234", "ABC1234")]  // hyphen is removed
-    [InlineData("abc-1d23", "ABC1D23")]  // lower case is upper-cased
+    [InlineData("abc1d23", "ABC1D23")]   // lower case is upper-cased
     [InlineData("  abc1234  ", "ABC1234")]
     public void Constructor_WithValidPlate_StoresTheNormalizedNumber(string input, string expected)
     {
@@ -42,6 +42,7 @@ public class PlateTests
     [InlineData("ABC--1234")]  // double hyphen
     [InlineData("1BC1234")]    // starts with a digit
     [InlineData("ABC1DD3")]    // Mercosul with two letters
+    [InlineData("ABC-1D23")]   // hyphen is not valid in the Mercosul format
     public void Constructor_WithInvalidFormat_ThrowsInvalidPlateException(string input)
     {
         Assert.Throws<InvalidPlateException>(() => new Plate(input));

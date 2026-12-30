@@ -92,16 +92,16 @@ public sealed partial record Document
     [GeneratedRegex(@"\D")]
     private static partial Regex NonDigitsRegex();
 
-    [GeneratedRegex(@"^\d{11}$")]
+    [GeneratedRegex(@"^[0-9]{11}$")]
     private static partial Regex CpfFormatRegex();
 
-    [GeneratedRegex(@"^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$")]
+    [GeneratedRegex(@"^(?:[0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$")]
     private static partial Regex CpfInputFormatRegex();
 
-    [GeneratedRegex(@"^\d{14}$")]
+    [GeneratedRegex(@"^[0-9]{14}$")]
     private static partial Regex CnpjFormatRegex();
 
-    [GeneratedRegex(@"^(?:\d{14}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2})$")]
+    [GeneratedRegex(@"^(?:[0-9]{14}|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2})$")]
     private static partial Regex CnpjInputFormatRegex();
 
     [GeneratedRegex(@"^(\d)\1+$")]

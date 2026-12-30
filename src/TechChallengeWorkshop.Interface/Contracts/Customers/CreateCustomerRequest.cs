@@ -22,12 +22,13 @@ public sealed class CreateCustomerRequest
     public string Email { get; init; } = string.Empty;
 }
 
-public sealed class DocumentCreateRequest
+public sealed class DocumentCreateRequest : IDocumentRequest
 {
     [EnumDataType(typeof(DocumentTypeEnum))]
     public DocumentTypeEnum DocumentType { get; init; }
 
     [Required]
     [StringLength(18)]
+    [BrazilianDocument]
     public string DocumentNumber { get; init; } = string.Empty;
 }
