@@ -25,6 +25,8 @@ public sealed class CatalogServicesController(
 {
     [HttpPost]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Create a catalog service")]
+    [EndpointDescription("Creates a service available in the workshop catalog. Requires the Manager role.")]
     [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -44,6 +46,8 @@ public sealed class CatalogServicesController(
     }
 
     [HttpGet]
+    [EndpointSummary("List catalog services")]
+    [EndpointDescription("Returns all active services in the workshop catalog.")]
     [ProducesResponseType<IReadOnlyList<CatalogServiceResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<CatalogServiceResponse>>> GetAll(CancellationToken cancellationToken)
     {
@@ -53,6 +57,8 @@ public sealed class CatalogServicesController(
     }
 
     [HttpGet("{id:guid}")]
+    [EndpointSummary("Get a catalog service")]
+    [EndpointDescription("Returns a catalog service by its unique identifier.")]
     [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<CatalogServiceResponse>> GetById(
@@ -66,6 +72,8 @@ public sealed class CatalogServicesController(
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Update a catalog service")]
+    [EndpointDescription("Replaces the editable data of a catalog service. Requires the Manager role.")]
     [ProducesResponseType<CatalogServiceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -89,6 +97,8 @@ public sealed class CatalogServicesController(
     // Removes the service from the catalog. The record is kept as inactive, so history that references it is preserved
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Deactivate a catalog service")]
+    [EndpointDescription("Removes a service from the active catalog while retaining its record for historical references. Requires the Manager role.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Remove(Guid id, CancellationToken cancellationToken)
@@ -102,6 +112,8 @@ public sealed class CatalogServicesController(
     // Reactivating an active service changes nothing and also returns 204
     [HttpPatch("{id:guid}/reactivate")]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Reactivate a catalog service")]
+    [EndpointDescription("Restores a previously deactivated service to the active catalog. Requires the Manager role.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Reactivate(Guid id, CancellationToken cancellationToken)
@@ -113,6 +125,6 @@ public sealed class CatalogServicesController(
 
     private ObjectResult CatalogServiceNotFound() => Problem(
         statusCode: StatusCodes.Status404NotFound,
-        title: "Catalog service not found",
-        detail: "No catalog service exists with the specified identifier.");
+        title: "Serviço não encontrado",
+        detail: "Não existe serviço de catálogo com o identificador informado.");
 }

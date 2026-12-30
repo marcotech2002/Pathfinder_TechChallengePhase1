@@ -18,6 +18,8 @@ public sealed class InventoryController(
     SetMinimumStockHandler setMinimumStockHandler) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("List inventory balances")]
+    [EndpointDescription("Returns the current physical, reserved, available, and minimum stock quantities for all parts and consumables.")]
     [ProducesResponseType<IReadOnlyList<InventoryBalanceResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<InventoryBalanceResponse>>> GetAll(CancellationToken cancellationToken)
     {
@@ -27,6 +29,8 @@ public sealed class InventoryController(
     }
 
     [HttpGet("{partConsumableId:guid}")]
+    [EndpointSummary("Get an inventory balance")]
+    [EndpointDescription("Returns the inventory balance for the specified part or consumable identifier.")]
     [ProducesResponseType<InventoryBalanceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<InventoryBalanceResponse>> GetByPartConsumableId(
@@ -42,6 +46,8 @@ public sealed class InventoryController(
 
     [HttpPut("{partConsumableId:guid}/minimum-stock")]
     [Authorize(Roles = nameof(UserRoleEnum.Manager))]
+    [EndpointSummary("Set the minimum stock level")]
+    [EndpointDescription("Updates the minimum stock threshold for a part or consumable. Requires the Manager role.")]
     [ProducesResponseType<InventoryBalanceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -60,6 +66,6 @@ public sealed class InventoryController(
 
     private ObjectResult PartConsumableNotFound() => Problem(
         statusCode: StatusCodes.Status404NotFound,
-        title: "Part or consumable not found",
-        detail: "No part or consumable exists with the specified identifier.");
+        title: "Peça ou insumo não encontrado",
+        detail: "Não existe peça ou insumo com o identificador informado.");
 }

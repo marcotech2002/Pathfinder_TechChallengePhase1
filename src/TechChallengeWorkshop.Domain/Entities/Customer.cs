@@ -7,18 +7,24 @@ namespace TechChallengeWorkshop.Domain.Entities
 {
     public partial class Customer : Entity
     {
+        private readonly List<Vehicle> _vehicles = [];
+        private readonly IReadOnlyCollection<Vehicle> _vehiclesView;
+
         public string Name { get; private set; } = null!;
         public Document Document { get; private set; } = null!;
         public string Phone { get; private set; } = null!;
         public string Email { get; private set; } = null!;
         public DateTime RegistrationDate { get; private set; }
+        public IReadOnlyCollection<Vehicle> Vehicles => _vehiclesView;
 
         private Customer()
         {
+            _vehiclesView = _vehicles.AsReadOnly();
         }
 
         public Customer(string name, Document document, string phone, string email)
         {
+            _vehiclesView = _vehicles.AsReadOnly();
             UpdateDetails(name, document, phone, email);
             RegistrationDate = DateTime.UtcNow;
         }

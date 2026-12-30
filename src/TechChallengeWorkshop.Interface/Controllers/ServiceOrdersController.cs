@@ -47,8 +47,8 @@ public sealed class ServiceOrdersController(
         return result is null
             ? Problem(
                 statusCode: StatusCodes.Status404NotFound,
-                title: "Service order not found",
-                detail: "No service order exists with the specified identifier.")
+                title: "Ordem de serviço não encontrada",
+                detail: "Não existe ordem de serviço com o identificador informado.")
             : Ok(ServiceOrderResponse.FromResult(result));
     }
 }

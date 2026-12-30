@@ -45,6 +45,7 @@ public sealed class CustomerRepository : ICustomerRepository
     {
         return _dbContext.Customers
             .AsNoTracking()
+            .Include(customer => customer.Vehicles)
             .SingleOrDefaultAsync(customer => customer.Id == id, cancellationToken);
     }
 

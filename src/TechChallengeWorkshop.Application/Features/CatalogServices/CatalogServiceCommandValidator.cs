@@ -23,6 +23,6 @@ internal static class CatalogServiceCommandValidator
         var message = member is null
             ? firstError.ErrorMessage
             : $"{member}: {firstError.ErrorMessage}";
-        throw new ValidationException(message ?? "The command is invalid.");
+        throw new ValidationException(message ?? "Os dados informados são inválidos.");
     }
 }

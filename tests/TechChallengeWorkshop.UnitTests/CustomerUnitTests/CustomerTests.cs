@@ -33,6 +33,20 @@ public class CustomerTests
     }
 
     [Fact]
+    public void VehiclesCollection_CannotBeModifiedByConsumers()
+    {
+        var customer = new Customer(
+            "Jason",
+            ValidDocument(),
+            "+5516987654321",
+            "jason@example.com");
+
+        Assert.Throws<NotSupportedException>(
+            () => ((ICollection<Vehicle>)customer.Vehicles).Add(null!));
+        Assert.Empty(customer.Vehicles);
+    }
+
+    [Fact]
     public void Constructor_WithBrazilianMobileNumber_StoresNormalizedE164Phone()
     {
         var customer = new Customer(

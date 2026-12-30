@@ -470,12 +470,19 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Vehicle", b =>
                 {
-                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", null)
-                        .WithMany()
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", "Customer")
+                        .WithMany("Vehicles")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_vehicles_customers_customer_id");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Customer", b =>
+                {
+                    b.Navigation("Vehicles");
                 });
 #pragma warning restore 612, 618
         }

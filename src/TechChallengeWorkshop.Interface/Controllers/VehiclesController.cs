@@ -25,6 +25,8 @@ public sealed class VehiclesController(
 
     [HttpPost]
     [Authorize(Roles = FrontDeskRoles)]
+    [EndpointSummary("Register a vehicle")]
+    [EndpointDescription("Registers a vehicle associated with an existing customer. Requires the Attendant or Manager role.")]
     [ProducesResponseType<VehicleResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -46,6 +48,8 @@ public sealed class VehiclesController(
     }
 
     [HttpGet]
+    [EndpointSummary("List vehicles")]
+    [EndpointDescription("Returns all registered vehicles and their associated customer identifiers.")]
     [ProducesResponseType<IReadOnlyList<VehicleResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<VehicleResponse>>> GetAll(CancellationToken cancellationToken)
     {
@@ -55,6 +59,8 @@ public sealed class VehiclesController(
     }
 
     [HttpGet("{id:guid}")]
+    [EndpointSummary("Get a vehicle")]
+    [EndpointDescription("Returns a vehicle by its unique identifier, including the identifier of its associated customer.")]
     [ProducesResponseType<VehicleResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<VehicleResponse>> GetById(Guid id, CancellationToken cancellationToken)
@@ -66,6 +72,8 @@ public sealed class VehiclesController(
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = FrontDeskRoles)]
+    [EndpointSummary("Update a vehicle")]
+    [EndpointDescription("Replaces the editable vehicle data while retaining its customer association. Requires the Attendant or Manager role.")]
     [ProducesResponseType<VehicleResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -84,6 +92,8 @@ public sealed class VehiclesController(
 
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = FrontDeskRoles)]
+    [EndpointSummary("Delete a vehicle")]
+    [EndpointDescription("Deletes a vehicle by its unique identifier. Requires the Attendant or Manager role.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -96,6 +106,6 @@ public sealed class VehiclesController(
 
     private ObjectResult VehicleNotFound() => Problem(
         statusCode: StatusCodes.Status404NotFound,
-        title: "Vehicle not found",
-        detail: "No vehicle exists with the specified identifier.");
+        title: "Veículo não encontrado",
+        detail: "Não existe veículo com o identificador informado.");
 }

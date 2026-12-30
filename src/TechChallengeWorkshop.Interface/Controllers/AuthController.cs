@@ -11,8 +11,8 @@ public sealed class AuthController(LoginHandler loginHandler) : ControllerBase
 {
     [HttpPost("login")]
     [AllowAnonymous]
-    [EndpointSummary("Autenticar usuário administrativo")]
-    [EndpointDescription("Recebe e-mail e senha e devolve o token JWT usado no cabeçalho Authorization: Bearer.")]
+    [EndpointSummary("Authenticate a user")]
+    [EndpointDescription("Authenticates a user with an email address and password and returns a JWT bearer token.")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
@@ -29,8 +29,8 @@ public sealed class AuthController(LoginHandler loginHandler) : ControllerBase
     }
 
     [HttpGet("me")]
-    [EndpointSummary("Consultar usuário autenticado")]
-    [EndpointDescription("Devolve os dados do usuário contidos no token apresentado.")]
+    [EndpointSummary("Get the authenticated user")]
+    [EndpointDescription("Returns the identity and role claims from the authenticated user's access token.")]
     [ProducesResponseType<AuthenticatedUserResponse>(StatusCodes.Status200OK)]
     public ActionResult<AuthenticatedUserResponse> Me() => new AuthenticatedUserResponse(
         User.FindFirst("sub")!.Value,

@@ -17,20 +17,20 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         {
             ValidationException validation => (
                 StatusCodes.Status400BadRequest,
-                "Validation failed",
+                "Dados inválidos",
                 validation.Message),
             ConflictException conflict => (
                 StatusCodes.Status409Conflict,
-                "Conflict",
+                "Conflito de dados",
                 conflict.Message),
             DomainException domain => (
                 StatusCodes.Status400BadRequest,
-                "Validation failed",
+                "Dados inválidos",
                 domain.Message),
             _ => (
                 StatusCodes.Status500InternalServerError,
-                "Internal server error",
-                "An unexpected error occurred.")
+                "Erro interno do servidor",
+                "Ocorreu um erro inesperado. Tente novamente mais tarde.")
         };
 
         if (status == StatusCodes.Status500InternalServerError)

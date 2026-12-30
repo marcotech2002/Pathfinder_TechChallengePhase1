@@ -1,4 +1,5 @@
 using TechChallengeWorkshop.Domain.Enums;
+using TechChallengeWorkshop.Interface.Contracts.Vehicles;
 
 namespace TechChallengeWorkshop.Interface.Contracts.Customers;
 
@@ -9,4 +10,5 @@ public sealed record CustomerResponse(
     string DocumentNumber,
     string Phone,
     string Email,
-    DateTime RegistrationDate);
+    DateTime RegistrationDate,
+    IReadOnlyList<VehicleResponse> Vehicles);

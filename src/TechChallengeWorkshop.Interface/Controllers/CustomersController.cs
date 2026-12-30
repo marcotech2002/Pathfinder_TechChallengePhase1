@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TechChallengeWorkshop.Application.Features.Customers;
 using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.DeleteCustomer;
 using TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
@@ -37,23 +38,23 @@ public sealed class CustomersController : ControllerBase
 
     [HttpGet]
     [EndpointSummary("Get all customers")]
-    [EndpointDescription("Returns all registered customers, ordered by name and ID.")]
-    [ProducesResponseType(typeof(IReadOnlyList<CustomerResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<CustomerResponse>>> Get(
+    [EndpointDescription("Returns customer summaries ordered by name and ID. Use the customer-by-ID endpoint to retrieve associated vehicles.")]
+    [ProducesResponseType(typeof(IReadOnlyList<CustomerSummaryResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CustomerSummaryResponse>>> Get(
         CancellationToken cancellationToken)
     {
         var results = await _getCustomersHandler.Handle(cancellationToken);
-        var response = results.Select(ToResponse).ToArray();
+        var response = results.Select(ToSummaryResponse).ToArray();
         return Ok(response);
     }
 
     [HttpPost]
     [EndpointSummary("Create a customer")]
-    [EndpointDescription("Registers a customer and returns its stable identifier.")]
-    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status201Created)]
+    [EndpointDescription("Registers a customer and returns its summary and stable identifier.")]
+    [ProducesResponseType(typeof(CustomerSummaryResponse), StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<ActionResult<CustomerResponse>> Create(
+    public async Task<ActionResult<CustomerSummaryResponse>> Create(
         [FromBody] CreateCustomerRequest request,
         CancellationToken cancellationToken)
     {
@@ -65,7 +66,7 @@ public sealed class CustomersController : ControllerBase
             request.Email);
 
         var result = await _createCustomerHandler.Handle(command, cancellationToken);
-        var response = ToResponse(result);
+        var response = ToSummaryResponse(result);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -75,7 +76,7 @@ public sealed class CustomersController : ControllerBase
 
     [HttpGet("{id:guid}")]
     [EndpointSummary("Get a customer by ID")]
-    [EndpointDescription("Returns a customer using its stable identifier.")]
+    [EndpointDescription("Returns a customer using its stable identifier, including its associated vehicles.")]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<CustomerResponse>> GetById(
@@ -91,12 +92,12 @@ public sealed class CustomersController : ControllerBase
 
     [HttpPut("{id:guid}")]
     [EndpointSummary("Update a customer by ID")]
-    [EndpointDescription("Replaces all editable customer data while preserving its identifier and registration date.")]
-    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
+    [EndpointDescription("Replaces all editable customer data while preserving its identifier and registration date, then returns the customer summary.")]
+    [ProducesResponseType(typeof(CustomerSummaryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<ActionResult<CustomerResponse>> Update(
+    public async Task<ActionResult<CustomerSummaryResponse>> Update(
         Guid id,
         [FromBody] UpdateCustomerRequest request,
         CancellationToken cancellationToken)
@@ -113,12 +114,12 @@ public sealed class CustomersController : ControllerBase
         if (result is null)
             return CustomerNotFound();
 
-        return Ok(ToResponse(result));
+        return Ok(ToSummaryResponse(result));
     }
 
     [HttpDelete("{id:guid}")]
     [EndpointSummary("Delete a customer by ID")]
-    [EndpointDescription("Delete a customer using its stable identifier.")]
+    [EndpointDescription("Deletes a customer by its stable identifier. Deletion is rejected when related records exist.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -136,16 +137,25 @@ public sealed class CustomersController : ControllerBase
 
     private ObjectResult CustomerNotFound() => Problem(
         statusCode: StatusCodes.Status404NotFound,
-        title: "Customer not found",
-        detail: "No customer exists with the specified identifier.");
+        title: "Cliente não encontrado",
+        detail: "Não existe cliente com o identificador informado.");
 
-    private static CustomerResponse ToResponse(
-        TechChallengeWorkshop.Application.Features.Customers.CustomerResult result) => new(
-            result.Id,
-            result.Name,
-            result.DocumentType,
-            result.DocumentNumber,
-            result.Phone,
-            result.Email,
-            result.RegistrationDate);
+    private static CustomerSummaryResponse ToSummaryResponse(CustomerResult result) => new(
+        result.Id,
+        result.Name,
+        result.DocumentType,
+        result.DocumentNumber,
+        result.Phone,
+        result.Email,
+        result.RegistrationDate);
+
+    private static CustomerResponse ToResponse(CustomerDetailsResult result) => new(
+        result.Customer.Id,
+        result.Customer.Name,
+        result.Customer.DocumentType,
+        result.Customer.DocumentNumber,
+        result.Customer.Phone,
+        result.Customer.Email,
+        result.Customer.RegistrationDate,
+        result.Vehicles.Select(TechChallengeWorkshop.Interface.Contracts.Vehicles.VehicleResponse.FromResult).ToArray());
 }

@@ -39,6 +39,7 @@ public sealed class CustomersApiTests : IAsyncLifetime
     {
         await using (var db = _fixture.CreateContext())
         {
+            await db.Vehicles.Where(vehicle => _createdIds.Contains(vehicle.CustomerId)).ExecuteDeleteAsync();
             await db.Customers.Where(c => _createdIds.Contains(c.Id)).ExecuteDeleteAsync();
         }
 
@@ -74,6 +75,20 @@ public sealed class CustomersApiTests : IAsyncLifetime
         var retrieved = await GetAsync(created.Id);
         Assert.Equal(created.Id, retrieved.Id);
         Assert.Equal(created.Name, retrieved.Name);
+    }
+
+    [Fact]
+    public async Task GetAll_ReturnsCustomerSummariesWithoutVehicles()
+    {
+        var created = await CreateCustomerAsync();
+
+        using var response = await _client.GetAsync(Url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var customer = document.RootElement.EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == created.Id);
+        Assert.False(customer.TryGetProperty("vehicles", out _));
     }
 
     // Issue #5: the customer must be retrieved under the same id after updates
@@ -160,7 +175,7 @@ public sealed class CustomersApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
         var problem = await get.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.Equal("Customer not found", problem?.Title);
+        Assert.Equal("Cliente não encontrado", problem?.Title);
     }
 
     [Fact]
@@ -177,7 +192,7 @@ public sealed class CustomersApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
     }
 
-    private async Task<CustomerResponse> CreateCustomerAsync(string? cpf = null)
+    private async Task<CustomerSummaryResponse> CreateCustomerAsync(string? cpf = null)
     {
         using var response = await _client.PostAsJsonAsync(Url, Body(cpf ?? NewCpf()));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -187,9 +202,9 @@ public sealed class CustomersApiTests : IAsyncLifetime
     private async Task<CustomerResponse> GetAsync(Guid id) =>
         (await _client.GetFromJsonAsync<CustomerResponse>($"{Url}/{id}", Json))!;
 
-    private async Task<CustomerResponse> ReadAsync(HttpResponseMessage response)
+    private async Task<CustomerSummaryResponse> ReadAsync(HttpResponseMessage response)
     {
-        var customer = (await response.Content.ReadFromJsonAsync<CustomerResponse>(Json))!;
+        var customer = (await response.Content.ReadFromJsonAsync<CustomerSummaryResponse>(Json))!;
         _createdIds.Add(customer.Id);
         return customer;
     }

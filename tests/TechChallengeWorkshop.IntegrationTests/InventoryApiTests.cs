@@ -268,7 +268,7 @@ public sealed class InventoryApiTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
             Assert.Equal(StatusCodes.Status404NotFound, problem?.Status);
-            Assert.Equal("Part or consumable not found", problem?.Title);
+            Assert.Equal("Peça ou insumo não encontrado", problem?.Title);
         }
 
         Assert.Equal(0, await CountBalancesAsync(id));

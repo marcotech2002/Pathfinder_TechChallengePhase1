@@ -41,11 +41,5 @@ public sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
             .HasConversion<short>()
             .HasColumnType("smallint")
             .IsRequired();
-
-        // Restrict: a customer with vehicles cannot be deleted (CustomerHasDependenciesException, HTTP 409)
-        builder.HasOne<Customer>()
-            .WithMany()
-            .HasForeignKey(vehicle => vehicle.CustomerId)
-            .OnDelete(DeleteBehavior.Restrict);
     }
 }
