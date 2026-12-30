@@ -128,6 +128,19 @@ public sealed class AuthApiTests(MySqlIntegrationFixture fixture) : IAsyncLifeti
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
+    [Fact]
+    public async Task UnmappedRoute_ReturnsLocalizedGenericNotFoundProblem()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken());
+        using var response = await client.GetAsync("/unmapped-route");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("Recurso não encontrado", problem?.Title);
+        Assert.Equal("O recurso solicitado não foi encontrado.", problem?.Detail);
+    }
+
     public static TheoryData<string, string> RejectedTokens() => new()
     {
         { "malformed", "not-a-token" },

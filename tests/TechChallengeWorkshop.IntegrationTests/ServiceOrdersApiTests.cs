@@ -196,7 +196,7 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.Equal("Service order not found", problem?.Title);
+        Assert.Equal("Ordem de serviço não encontrada", problem?.Title);
     }
 
     [Fact]

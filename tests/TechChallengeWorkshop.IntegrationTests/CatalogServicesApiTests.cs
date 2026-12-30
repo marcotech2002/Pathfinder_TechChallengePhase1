@@ -65,7 +65,7 @@ public sealed class CatalogServicesApiTests : IDisposable
             using var get = await _client.GetAsync($"{Url}/{created.Id}");
             Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
             var problem = await get.Content.ReadFromJsonAsync<ProblemDetails>();
-            Assert.Equal("Catalog service not found", problem?.Title);
+            Assert.Equal("Serviço não encontrado", problem?.Title);
 
             var listed = await _client.GetFromJsonAsync<List<CatalogServiceResponse>>(Url);
             Assert.DoesNotContain(listed!, s => s.Id == created.Id);
@@ -99,7 +99,7 @@ public sealed class CatalogServicesApiTests : IDisposable
             Assert.Equal(HttpStatusCode.NotFound, second.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
             var problem = await unknown.Content.ReadFromJsonAsync<ProblemDetails>();
-            Assert.Equal("Catalog service not found", problem?.Title);
+            Assert.Equal("Serviço não encontrado", problem?.Title);
         }
         finally
         {
@@ -183,7 +183,7 @@ public sealed class CatalogServicesApiTests : IDisposable
             Assert.Equal(created, await _client.GetFromJsonAsync<CatalogServiceResponse>($"{Url}/{created.Id}"));
             Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
             var problem = await unknown.Content.ReadFromJsonAsync<ProblemDetails>();
-            Assert.Equal("Catalog service not found", problem?.Title);
+            Assert.Equal("Serviço não encontrado", problem?.Title);
         }
         finally
         {
@@ -362,7 +362,7 @@ public sealed class CatalogServicesApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.Equal("Catalog service not found", problem?.Title);
+        Assert.Equal("Serviço não encontrado", problem?.Title);
     }
 
     [Theory]
@@ -634,7 +634,7 @@ public sealed class CatalogServicesApiTests : IDisposable
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.Equal(StatusCodes.Status404NotFound, problem?.Status);
-        Assert.Equal("Catalog service not found", problem?.Title);
+        Assert.Equal("Serviço não encontrado", problem?.Title);
     }
 
     private async Task<CatalogServiceResponse> CreateServiceAsync(string name)

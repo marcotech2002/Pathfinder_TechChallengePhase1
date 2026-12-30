@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Exceptions;
 using TechChallengeWorkshop.Application.Features.Customers.CreateCustomer;
-using TechChallengeWorkshop.Application.Features.Vehicles;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.ValueObjects;
 
@@ -66,7 +65,6 @@ public sealed class UpdateCustomerHandler
             customer.Document.Number,
             customer.Phone,
             customer.Email,
-            customer.RegistrationDate,
-            customer.Vehicles.Select(VehicleResult.FromEntity).ToArray());
+            customer.RegistrationDate);
     }
 }

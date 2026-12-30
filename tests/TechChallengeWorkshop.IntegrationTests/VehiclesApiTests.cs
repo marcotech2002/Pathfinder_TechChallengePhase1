@@ -265,7 +265,7 @@ public sealed class VehiclesApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
         var problem = await get.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.Equal(StatusCodes.Status404NotFound, problem?.Status);
-        Assert.Equal("Vehicle not found", problem?.Title);
+        Assert.Equal("Veículo não encontrado", problem?.Title);
     }
 
     [Fact]

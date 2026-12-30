@@ -5,6 +5,8 @@ using TechChallengeWorkshop.Domain.ValueObjects;
 
 namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations;
 
+// Matches table "veiculo" in the ERD: placa VARCHAR(7) UK, marca VARCHAR(60),
+// modelo VARCHAR(80), ano SMALLINT, id_cliente FK
 public sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
 {
     public void Configure(EntityTypeBuilder<Vehicle> builder)
@@ -39,12 +41,5 @@ public sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
             .HasConversion<short>()
             .HasColumnType("smallint")
             .IsRequired();
-
-        // Restrict: a customer with vehicles cannot be deleted (CustomerHasDependenciesException, HTTP 409)
-        builder.HasOne(v => v.Customer)
-            .WithMany(c => c.Vehicles)
-            .HasForeignKey(vehicle => vehicle.CustomerId)
-            .IsRequired()
-            .OnDelete(DeleteBehavior.Restrict);
     }
 }

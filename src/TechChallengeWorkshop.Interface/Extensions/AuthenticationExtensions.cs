@@ -33,7 +33,6 @@ public static class AuthenticationExtensions
                     },
                     OnForbidden = async context =>
                     {
-                        context.HandleResponse();
                         await WriteAuthenticationProblemAsync(
                             context.HttpContext,
                             StatusCodes.Status403Forbidden,
@@ -81,6 +80,7 @@ public static class AuthenticationExtensions
         await httpContext.Response.WriteAsJsonAsync(
             problem,
             options: null,
+            contentType: "application/problem+json",
             cancellationToken: httpContext.RequestAborted);
     }
 }

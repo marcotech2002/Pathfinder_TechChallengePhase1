@@ -19,7 +19,10 @@ builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
     {
-        var (title, detail) = context.ProblemDetails.Status switch
+        if (context.ProblemDetails.Status is not int statusCode)
+            return;
+
+        var (title, detail) = statusCode switch
         {
             StatusCodes.Status400BadRequest => ("Solicitação inválida", "Verifique os dados enviados e tente novamente."),
             StatusCodes.Status401Unauthorized => ("Não autenticado", "É necessário apresentar credenciais válidas para acessar este recurso."),
@@ -32,8 +35,15 @@ builder.Services.AddProblemDetails(options =>
             _ => ("Não foi possível concluir a solicitação", "O servidor não conseguiu processar a solicitação.")
         };
 
-        context.ProblemDetails.Title = title;
-        context.ProblemDetails.Detail = detail;
+        var reasonPhrase = Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(statusCode);
+        if (string.IsNullOrWhiteSpace(context.ProblemDetails.Title)
+            || string.Equals(context.ProblemDetails.Title, reasonPhrase, StringComparison.Ordinal))
+        {
+            context.ProblemDetails.Title = title;
+        }
+
+        if (string.IsNullOrWhiteSpace(context.ProblemDetails.Detail))
+            context.ProblemDetails.Detail = detail;
     };
 });
 

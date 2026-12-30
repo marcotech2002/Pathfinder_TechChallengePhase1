@@ -1,5 +1,5 @@
-using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Application.Features.Vehicles;
+using TechChallengeWorkshop.Application.Interfaces.Repositories;
 
 namespace TechChallengeWorkshop.Application.Features.Customers.GetCustomerById;
 
@@ -12,7 +12,7 @@ public sealed class GetCustomerByIdHandler
         _customers = customers;
     }
 
-    public async Task<CustomerResult?> Handle(
+    public async Task<CustomerDetailsResult?> Handle(
         Guid id,
         CancellationToken cancellationToken)
     {
@@ -20,14 +20,15 @@ public sealed class GetCustomerByIdHandler
         if (customer is null)
             return null;
 
-        return new CustomerResult(
-            customer.Id,
-            customer.Name,
-            customer.Document.Type,
-            customer.Document.Number,
-            customer.Phone,
-            customer.Email,
-            customer.RegistrationDate,
+        return new CustomerDetailsResult(
+            new CustomerResult(
+                customer.Id,
+                customer.Name,
+                customer.Document.Type,
+                customer.Document.Number,
+                customer.Phone,
+                customer.Email,
+                customer.RegistrationDate),
             customer.Vehicles.Select(VehicleResult.FromEntity).ToArray());
     }
 }

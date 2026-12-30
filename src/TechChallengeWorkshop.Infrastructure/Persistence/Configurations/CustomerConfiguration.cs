@@ -47,6 +47,17 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Configurations
 
             builder.Property(c => c.RegistrationDate)
                 .IsRequired();
+
+            // Restrict: a customer with vehicles cannot be deleted (CustomerHasDependenciesException, HTTP 409)
+            builder.HasMany(customer => customer.Vehicles)
+                .WithOne()
+                .HasForeignKey(vehicle => vehicle.CustomerId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Navigation(customer => customer.Vehicles)
+                .HasField("_vehicles")
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
         }
     }
 }

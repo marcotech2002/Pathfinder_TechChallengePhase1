@@ -93,6 +93,6 @@ public sealed class InventoryMovementsController(
 
     private ObjectResult PartConsumableNotFound() => Problem(
         statusCode: StatusCodes.Status404NotFound,
-        title: "Part or consumable not found",
-        detail: "No part or consumable exists with the specified identifier.");
+        title: "Peça ou insumo não encontrado",
+        detail: "Não existe peça ou insumo com o identificador informado.");
 }
