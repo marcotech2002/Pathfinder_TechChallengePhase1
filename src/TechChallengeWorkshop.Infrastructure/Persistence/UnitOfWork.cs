@@ -9,6 +9,9 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence;
 
 public sealed class UnitOfWork(AppDbContext context) : IUnitOfWork
 {
+    public Task BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        context.Database.BeginTransactionAsync(cancellationToken);
+
     // Saves all staged changes in a single database transaction
     public async Task CommitAsync(CancellationToken cancellationToken = default)
     {
@@ -19,6 +22,9 @@ public sealed class UnitOfWork(AppDbContext context) : IUnitOfWork
         try
         {
             await context.SaveChangesAsync(cancellationToken);
+
+            if (context.Database.CurrentTransaction is { } transaction)
+                await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException exception) when (IsConcurrencyConflict(exception))
         {
