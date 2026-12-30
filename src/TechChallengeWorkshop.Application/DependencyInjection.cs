@@ -22,6 +22,8 @@ using TechChallengeWorkshop.Application.Features.PartsConsumables.DeactivatePart
 using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartConsumableById;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartsConsumables;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.UpdatePartConsumable;
+using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
+using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
 using TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.DeleteVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicleById;
@@ -64,6 +66,8 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<RegisterInventoryMovementHandler>();
             services.AddScoped<WriteOffInventoryHandler>();
             services.AddScoped<GetInventoryMovementsHandler>();
+            services.AddScoped<OpenServiceOrderHandler>();
+            services.AddScoped<GetServiceOrderByIdHandler>();
 
             return services;
         }

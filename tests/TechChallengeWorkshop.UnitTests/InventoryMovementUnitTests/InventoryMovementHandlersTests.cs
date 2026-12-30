@@ -296,6 +296,8 @@ public class InventoryMovementHandlersTests
     {
         public int Commits { get; private set; }
 
+        public Task BeginTransactionAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task CommitAsync(CancellationToken cancellationToken = default)
         {
             Commits++;

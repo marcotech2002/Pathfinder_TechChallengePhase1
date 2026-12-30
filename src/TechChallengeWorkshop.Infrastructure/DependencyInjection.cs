@@ -41,6 +41,7 @@ namespace TechChallengeWorkshop.Infrastructure
             services.AddScoped<IPartConsumableRepository, PartConsumableRepository>();
             services.AddScoped<IInventoryBalanceRepository, InventoryBalanceRepository>();
             services.AddScoped<IInventoryMovementRepository, InventoryMovementRepository>();
+            services.AddScoped<IServiceOrderRepository, ServiceOrderRepository>();
             services.AddOptions<JwtOptions>()
                 .Bind(configuration.GetSection(JwtOptions.SectionName))
                 .ValidateDataAnnotations()

@@ -8,6 +8,8 @@ public interface IVehicleRepository
 {
     Task<Vehicle?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<Vehicle?> GetByIdWithLockAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Vehicle>> GetAllAsync(CancellationToken cancellationToken = default);
 
     // exceptVehicleId lets an update keep its own plate without a false conflict

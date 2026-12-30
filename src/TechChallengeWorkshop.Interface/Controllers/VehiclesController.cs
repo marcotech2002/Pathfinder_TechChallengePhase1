@@ -86,6 +86,7 @@ public sealed class VehiclesController(
     [Authorize(Roles = FrontDeskRoles)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var deleted = await deleteHandler.HandleAsync(id, cancellationToken);
