@@ -121,16 +121,52 @@ public sealed class CustomersApiTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("52998224724")]
-    [InlineData("529.982.247")]
-    [InlineData("11111111111")]
-    public async Task Post_WithInvalidCpf_ReturnsBadRequestAndDoesNotPersist(string cpf)
+    [InlineData("52998224724", "CPF")]
+    [InlineData("529.982.247", "CPF")]
+    [InlineData("11111111111", "CPF")]
+    [InlineData("11222333000180", "CNPJ")]
+    [InlineData("11.222.333/0001-80", "CNPJ")]
+    public async Task Post_WithInvalidDocument_ReturnsBadRequestForDocumentField(
+        string number,
+        string documentType)
     {
-        using var response = await _client.PostAsJsonAsync(Url, Body(cpf));
+        using var response = await _client.PostAsJsonAsync(Url, Body(number, documentType));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Contains("Document.DocumentNumber", problem!.Errors.Keys);
         await using var db = _fixture.CreateContext();
-        Assert.False(await db.Customers.AnyAsync(c => c.Document.Number == cpf));
+        Assert.False(await db.Customers.AnyAsync(c => c.Document.Number == number));
+    }
+
+    [Fact]
+    public async Task Post_WithValidFormattedCnpj_ReturnsCreated()
+    {
+        var cnpj = NewCnpj();
+
+        using var response = await _client.PostAsJsonAsync(Url, Body(FormattedCnpj(cnpj), "CNPJ"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await ReadAsync(response);
+        Assert.Equal(cnpj, created.DocumentNumber);
+    }
+
+    [Fact]
+    public async Task Put_WithInvalidDocument_ReturnsBadRequestForDocumentField()
+    {
+        var customer = await CreateCustomerAsync();
+
+        using var response = await _client.PutAsJsonAsync($"{Url}/{customer.Id}", new
+        {
+            name = customer.Name,
+            document = new { documentType = "CNPJ", documentNumber = "11.222.333/0001-80" },
+            phone = customer.Phone,
+            email = customer.Email
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Contains("Document.DocumentNumber", problem!.Errors.Keys);
     }
 
     [Fact]
@@ -209,10 +245,10 @@ public sealed class CustomersApiTests : IAsyncLifetime
         return customer;
     }
 
-    private static object Body(string cpf) => new
+    private static object Body(string number, string documentType = "CPF") => new
     {
         name = "Cliente Teste",
-        document = new { documentType = "CPF", documentNumber = cpf },
+        document = new { documentType, documentNumber = number },
         phone = "+5511987654321",
         email = NewEmail()
     };
@@ -221,6 +257,19 @@ public sealed class CustomersApiTests : IAsyncLifetime
 
     private static string Formatted(string cpf) =>
         $"{cpf[..3]}.{cpf[3..6]}.{cpf[6..9]}-{cpf[9..]}";
+
+    private static string FormattedCnpj(string cnpj) =>
+        $"{cnpj[..2]}.{cnpj[2..5]}.{cnpj[5..8]}/{cnpj[8..12]}-{cnpj[12..]}";
+
+    private static string NewCnpj()
+    {
+        var digits = Random.Shared.NextInt64(100_000_000_000, 1_000_000_000_000)
+            .ToString(CultureInfo.InvariantCulture);
+        var first = CheckDigit(digits, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+        var second = CheckDigit(digits + first, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+
+        return $"{digits}{first}{second}";
+    }
 
     // Random valid CPF, so parallel runs never share a document
     private static string NewCpf()

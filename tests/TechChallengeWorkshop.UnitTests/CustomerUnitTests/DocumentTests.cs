@@ -36,6 +36,7 @@ public class DocumentTests
     [InlineData("1234567890", DocumentTypeEnum.CPF)]
     [InlineData("abc52998224725", DocumentTypeEnum.CPF)]
     [InlineData("529.982.247 25", DocumentTypeEnum.CPF)]
+    [InlineData("５２９９８２２４７２５", DocumentTypeEnum.CPF)]
     [InlineData("11222333000180", DocumentTypeEnum.CNPJ)]
     [InlineData("00000000000000", DocumentTypeEnum.CNPJ)]
     [InlineData("1122233300018", DocumentTypeEnum.CNPJ)]

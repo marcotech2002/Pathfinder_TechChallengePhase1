@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using TechChallengeWorkshop.Domain.Common;
 using TechChallengeWorkshop.Domain.Entities;
+using TechChallengeWorkshop.Domain.ValueObjects;
 
 namespace TechChallengeWorkshop.Interface.Contracts.Vehicles;
 
@@ -22,8 +24,14 @@ public sealed record CreateVehicleRequest(
 
     int Year) : IValidatableObject
 {
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        VehicleRequestRules.Validate(CustomerId, Year);
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        foreach (var error in VehicleRequestRules.Validate(CustomerId, Year))
+            yield return error;
+
+        foreach (var error in VehicleRequestRules.ValidatePlate(LicensePlate))
+            yield return error;
+    }
 }
 
 public sealed record UpdateVehicleRequest(
@@ -41,13 +49,32 @@ public sealed record UpdateVehicleRequest(
 
     int Year) : IValidatableObject
 {
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        VehicleRequestRules.Validate(customerId: null, Year);
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        foreach (var error in VehicleRequestRules.Validate(customerId: null, Year))
+            yield return error;
+
+        foreach (var error in VehicleRequestRules.ValidatePlate(LicensePlate))
+            yield return error;
+    }
 }
 
 // The upper year limit moves every year, so it cannot be a [Range] attribute
 internal static class VehicleRequestRules
 {
+    public static IEnumerable<ValidationResult> ValidatePlate(string plate)
+    {
+        try
+        {
+            _ = new Plate(plate);
+            return [];
+        }
+        catch (DomainException exception)
+        {
+            return [new ValidationResult(exception.Message, [nameof(CreateVehicleRequest.LicensePlate)])];
+        }
+    }
+
     public static IEnumerable<ValidationResult> Validate(Guid? customerId, int year)
     {
         if (customerId == Guid.Empty)
