@@ -14,6 +14,11 @@ public interface ICustomerRepository
     Task<List<Customer>> GetAsync(
         CancellationToken cancellationToken);
 
+    // Existence check only: it loads neither the customer nor its vehicles
+    Task<bool> ExistsAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
     // Read-only: the returned customer is not tracked, so changes to it are not saved
     Task<Customer?> GetByIdAsync(
         Guid id,

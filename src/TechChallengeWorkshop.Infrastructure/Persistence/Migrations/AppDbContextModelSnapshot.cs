@@ -274,6 +274,12 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("status");
 
+                    b.Property<string>("TrackingTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)")
+                        .HasColumnName("tracking_token_hash")
+                        .IsFixedLength();
+
                     b.Property<Guid>("VehicleId")
                         .HasColumnType("char(36)")
                         .HasColumnName("vehicle_id");
@@ -286,6 +292,10 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ResponsibleId")
                         .HasDatabaseName("ix_service_orders_responsible_id");
+
+                    b.HasIndex("TrackingTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ServiceOrders_TrackingTokenHash");
 
                     b.HasIndex("VehicleId")
                         .HasDatabaseName("ix_service_orders_vehicle_id");
@@ -470,14 +480,12 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Vehicle", b =>
                 {
-                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", "Customer")
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", null)
                         .WithMany("Vehicles")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_vehicles_customers_customer_id");
-
-                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Customer", b =>

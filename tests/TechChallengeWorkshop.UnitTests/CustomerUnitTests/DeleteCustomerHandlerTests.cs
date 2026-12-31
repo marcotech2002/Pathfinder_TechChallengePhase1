@@ -45,6 +45,9 @@ public sealed class DeleteCustomerHandlerTests
         public Task<List<Customer>> GetAsync(CancellationToken cancellationToken) =>
             Task.FromResult(new List<Customer>());
 
+        public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult<Customer?>(null);
 

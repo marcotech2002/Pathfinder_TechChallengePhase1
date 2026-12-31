@@ -182,10 +182,17 @@ public class VehicleHandlersTests
         public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
-            Guid vehicleId,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ServiceOrder>>(Items.Where(s => s.VehicleId == vehicleId).ToArray());
+        public Task<Application.Features.Tracking.TrackingResult?> GetTrackingByTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<ServiceOrder?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<bool> ExistsByVehicleIdAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Any(s => s.VehicleId == vehicleId));
+
+        public Task<bool> HasOpenServiceOrderAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Any(s => s.VehicleId == vehicleId && s.IsOpen));
 
         public void Add(ServiceOrder serviceOrder) => Items.Add(serviceOrder);
     }
@@ -223,11 +230,14 @@ public class VehicleHandlersTests
 
         public int Lookups { get; private set; }
 
-        public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+        public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken)
         {
             Lookups++;
-            return Task.FromResult(Items.SingleOrDefault(c => c.Id == id));
+            return Task.FromResult(Items.Any(c => c.Id == id));
         }
+
+        public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<Customer?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

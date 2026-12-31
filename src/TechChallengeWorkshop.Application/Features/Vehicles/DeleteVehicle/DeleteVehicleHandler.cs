@@ -19,8 +19,7 @@ public sealed class DeleteVehicleHandler(
         if (vehicle is null)
             return false;
 
-        var serviceOrders = await serviceOrderRepository.GetByVehicleIdAsync(vehicle.Id, cancellationToken);
-        if (serviceOrders.Count > 0)
+        if (await serviceOrderRepository.ExistsByVehicleIdAsync(vehicle.Id, cancellationToken))
             throw new VehicleWithServiceOrdersException();
 
         vehicleRepository.Delete(vehicle);

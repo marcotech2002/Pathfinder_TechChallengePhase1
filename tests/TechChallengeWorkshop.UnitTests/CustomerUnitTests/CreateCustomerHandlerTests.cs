@@ -68,6 +68,9 @@ public sealed class CreateCustomerHandlerTests
             CancellationToken cancellationToken,
             Guid? excludedCustomerId = null) => Task.FromResult(DocumentExists);
 
+        public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Customer?> GetByIdAsync(
             Guid id,
             CancellationToken cancellationToken) => Task.FromResult<Customer?>(null);

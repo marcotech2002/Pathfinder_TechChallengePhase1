@@ -39,6 +39,13 @@ public sealed class CustomerRepository : ICustomerRepository
             .ToListAsync(cancellationToken);
     }
 
+    public Task<bool> ExistsAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        return _dbContext.Customers.AnyAsync(customer => customer.Id == id, cancellationToken);
+    }
+
     public Task<Customer?> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken)
