@@ -235,6 +235,11 @@ public class InventoryMovementHandlersTests
         public Task<PartConsumable?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(id == item.Id ? item : null);
 
+        public Task<IReadOnlyList<PartConsumable>> GetByIdsAsync(
+            IReadOnlyCollection<Guid> ids,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         // The movement use cases never list or change the items
         public void Add(PartConsumable partConsumable) => throw new NotSupportedException();
 

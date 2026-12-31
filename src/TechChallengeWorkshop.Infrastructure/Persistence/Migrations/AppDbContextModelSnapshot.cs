@@ -262,6 +262,10 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(36)")
                         .HasColumnName("customer_id");
 
+                    b.Property<string>("Diagnosis")
+                        .HasColumnType("text")
+                        .HasColumnName("diagnosis");
+
                     b.Property<DateTime>("OpenedAt")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("opened_at");
@@ -291,6 +295,101 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_service_orders_vehicle_id");
 
                     b.ToTable("service_orders", (string)null);
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrderPartItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("PartConsumableId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("part_consumable_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid?>("QuoteId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("quote_id");
+
+                    b.Property<Guid>("ServiceOrderId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("service_order_id");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_order_parts");
+
+                    b.HasIndex("PartConsumableId")
+                        .HasDatabaseName("ix_service_order_parts_part_consumable_id");
+
+                    b.HasIndex("ServiceOrderId", "PartConsumableId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ServiceOrderParts_ServiceOrderId_PartConsumableId");
+
+                    b.ToTable("service_order_parts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceOrderParts_Quantity", "quantity > 0");
+
+                            t.HasCheckConstraint("CK_ServiceOrderParts_UnitPrice", "unit_price >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrderServiceItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CatalogServiceId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("catalog_service_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<short>("Quantity")
+                        .HasColumnType("smallint")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid?>("QuoteId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("quote_id");
+
+                    b.Property<Guid>("ServiceOrderId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("service_order_id");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_order_services");
+
+                    b.HasIndex("CatalogServiceId")
+                        .HasDatabaseName("ix_service_order_services_catalog_service_id");
+
+                    b.HasIndex("ServiceOrderId", "CatalogServiceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ServiceOrderServices_ServiceOrderId_CatalogServiceId");
+
+                    b.ToTable("service_order_services", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServiceOrderServices_Quantity", "quantity > 0");
+
+                            t.HasCheckConstraint("CK_ServiceOrderServices_UnitPrice", "unit_price >= 0");
+                        });
                 });
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.User", b =>
@@ -468,21 +567,60 @@ namespace TechChallengeWorkshop.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_service_orders_vehicles_vehicle_id");
                 });
 
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrderPartItem", b =>
+                {
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.PartConsumable", null)
+                        .WithMany()
+                        .HasForeignKey("PartConsumableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_order_parts_parts_consumables_part_consumable_id");
+
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.ServiceOrder", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("ServiceOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_order_parts_service_orders_service_order_id");
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrderServiceItem", b =>
+                {
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.CatalogService", null)
+                        .WithMany()
+                        .HasForeignKey("CatalogServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_order_services_catalog_services_catalog_service_id");
+
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.ServiceOrder", null)
+                        .WithMany("Services")
+                        .HasForeignKey("ServiceOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_order_services_service_orders_service_order_id");
+                });
+
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Vehicle", b =>
                 {
-                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", "Customer")
+                    b.HasOne("TechChallengeWorkshop.Domain.Entities.Customer", null)
                         .WithMany("Vehicles")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_vehicles_customers_customer_id");
-
-                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.Customer", b =>
                 {
                     b.Navigation("Vehicles");
+                });
+
+            modelBuilder.Entity("TechChallengeWorkshop.Domain.Entities.ServiceOrder", b =>
+                {
+                    b.Navigation("Parts");
+
+                    b.Navigation("Services");
                 });
 #pragma warning restore 612, 618
         }

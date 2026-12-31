@@ -17,6 +17,11 @@ public interface IPartConsumableRepository
     // Read-only: the returned item is not tracked, so changes to it are not saved
     Task<PartConsumable?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    // Read-only, active or inactive, in a single query. Unknown ids are simply left out
+    Task<IReadOnlyList<PartConsumable>> GetByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
+
     // Tracked: use it when the item will be changed and committed
     Task<PartConsumable?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
 

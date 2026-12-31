@@ -182,6 +182,14 @@ public class VehicleHandlersTests
         public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task<ServiceOrder?> GetByIdWithDiagnosisAsync(Guid id, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<ServiceOrder?> GetByIdWithDiagnosisForUpdateAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
             Guid vehicleId,
             CancellationToken cancellationToken = default) =>

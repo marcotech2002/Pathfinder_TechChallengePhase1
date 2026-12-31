@@ -22,6 +22,32 @@ public sealed class ServiceOrderConfiguration : IEntityTypeConfiguration<Service
                 openedAt => DateTime.SpecifyKind(openedAt, DateTimeKind.Utc))
             .IsRequired();
 
+        // Column "diagnostico" is TEXT in the ERD. The length limit is a domain rule
+        builder.Property(serviceOrder => serviceOrder.Diagnosis)
+            .HasColumnType("text");
+
+        // The items belong to the order's aggregate: they are written only through ServiceOrder.RecordDiagnosis.
+        // Cascade also deletes the items the order removes from its collections when a diagnosis is replaced
+        builder.HasMany(serviceOrder => serviceOrder.Services)
+            .WithOne()
+            .HasForeignKey(item => item.ServiceOrderId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(serviceOrder => serviceOrder.Services)
+            .HasField("_services")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(serviceOrder => serviceOrder.Parts)
+            .WithOne()
+            .HasForeignKey(item => item.ServiceOrderId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(serviceOrder => serviceOrder.Parts)
+            .HasField("_parts")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasOne<Customer>()
             .WithMany()
             .HasForeignKey(serviceOrder => serviceOrder.CustomerId)

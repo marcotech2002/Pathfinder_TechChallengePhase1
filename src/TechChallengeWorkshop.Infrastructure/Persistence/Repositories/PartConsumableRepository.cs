@@ -23,6 +23,16 @@ public sealed class PartConsumableRepository(AppDbContext context) : IPartConsum
             .AsNoTracking()
             .SingleOrDefaultAsync(partConsumable => partConsumable.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<PartConsumable>> GetByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default) =>
+        ids.Count == 0
+            ? []
+            : await context.PartsConsumables
+                .AsNoTracking()
+                .Where(partConsumable => ids.Contains(partConsumable.Id))
+                .ToListAsync(cancellationToken);
+
     public Task<PartConsumable?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.PartsConsumables
             .SingleOrDefaultAsync(partConsumable => partConsumable.Id == id, cancellationToken);
