@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Exceptions;
+using TechChallengeWorkshop.Application.Features.ServiceOrders;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
 using TechChallengeWorkshop.Application.Interfaces;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
+using TechChallengeWorkshop.Application.Interfaces.Security;
 using TechChallengeWorkshop.Domain.Entities;
 using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Domain.Exceptions;
@@ -36,6 +38,17 @@ public class ServiceOrderHandlersTests
         Assert.Equal(ServiceOrderStatusEnum.Received, result.Status);
         Assert.Equal(saved.OpenedAt, result.OpenedAt);
         Assert.Equal(1, _unitOfWork.Commits);
+    }
+
+    // Issue #27: every order opened gets a token; only its hash is kept and the token is returned once
+    [Fact]
+    public async Task Open_IssuesATrackingTokenAndKeepsOnlyItsHash()
+    {
+        var opened = await OpenWithTokenAsync(_customer.Id, _vehicle.Id, _user.Id);
+
+        var saved = Assert.Single(_serviceOrders.Items);
+        Assert.Equal(FakeTrackingTokenService.Token, opened.TrackingToken);
+        Assert.Equal(FakeTrackingTokenService.TokenHash, saved.TrackingTokenHash);
     }
 
     [Fact]
@@ -107,7 +120,13 @@ public class ServiceOrderHandlersTests
         Assert.Null(await handler.HandleAsync(Guid.NewGuid()));
     }
 
-    private Task<Application.Features.ServiceOrders.ServiceOrderResult> OpenAsync(
+    private async Task<ServiceOrderResult> OpenAsync(
+        Guid customerId,
+        Guid vehicleId,
+        Guid responsibleId) =>
+        (await OpenWithTokenAsync(customerId, vehicleId, responsibleId)).ServiceOrder;
+
+    private Task<OpenedServiceOrderResult> OpenWithTokenAsync(
         Guid customerId,
         Guid vehicleId,
         Guid responsibleId) =>
@@ -116,6 +135,7 @@ public class ServiceOrderHandlersTests
             new FakeCustomerRepository(_customer, _otherCustomer),
             new FakeVehicleRepository(_vehicle, _unitOfWork),
             new FakeUserRepository(_user),
+            new FakeTrackingTokenService(),
             _unitOfWork).HandleAsync(new(customerId, vehicleId, responsibleId));
 
     private void AssertNothingWasSaved()
@@ -134,12 +154,28 @@ public class ServiceOrderHandlersTests
         public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
 
+        public Task<Application.Features.Tracking.TrackingResult?> GetTrackingByTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<ServiceOrder?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+
         public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
             Guid vehicleId,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ServiceOrder>>(Items.Where(s => s.VehicleId == vehicleId).ToArray());
 
         public void Add(ServiceOrder serviceOrder) => Items.Add(serviceOrder);
+    }
+
+    private sealed class FakeTrackingTokenService : ITrackingTokenService
+    {
+        public const string Token = "token-de-teste";
+        public const string TokenHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+        public TrackingToken Generate() => new(Token, TokenHash);
+
+        public string Hash(string token) => throw new NotSupportedException();
     }
 
     private sealed class FakeUnitOfWork : IUnitOfWork

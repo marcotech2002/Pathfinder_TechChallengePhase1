@@ -164,8 +164,10 @@ public sealed class AuthApiTests(MySqlIntegrationFixture fixture) : IAsyncLifeti
     public async Task ProtectedEndpoint_WithTokenBuiltLikeTheRejectedOnes_IsAcceptedWhenNothingIsWrong() =>
         Assert.Equal(HttpStatusCode.OK, await GetProtectedStatusAsync(CreateToken()));
 
+    // Every public endpoint must be listed here on purpose. Tracking is public by design (issue #25):
+    // the customer presents a tracking token instead of signing in
     [Fact]
-    public void Controllers_OnlyLoginAllowsAnonymousAccess()
+    public void Controllers_OnlyLoginAndTrackingAllowAnonymousAccess()
     {
         _ = _factory.CreateClient();
 
@@ -173,9 +175,10 @@ public sealed class AuthApiTests(MySqlIntegrationFixture fixture) : IAsyncLifeti
             .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is not null)
             .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>())
             .Where(a => a is not null)
-            .Select(a => $"{a!.ControllerName}.{a.ActionName}");
+            .Select(a => $"{a!.ControllerName}.{a.ActionName}")
+            .Order();
 
-        Assert.Equal(["Auth.Login"], anonymousActions);
+        Assert.Equal(["Auth.Login", "Tracking.Track"], anonymousActions);
     }
 
     [Fact]

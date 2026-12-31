@@ -22,6 +22,18 @@ public sealed class ServiceOrderConfiguration : IEntityTypeConfiguration<Service
                 openedAt => DateTime.SpecifyKind(openedAt, DateTimeKind.Utc))
             .IsRequired();
 
+        // Not in the ERD: issue #27 leaves the token's storage to the service order.
+        // Only the SHA-256 hash is stored. Nullable for orders opened before tracking existed;
+        // MySQL allows any number of NULLs in a unique index
+        builder.Property(serviceOrder => serviceOrder.TrackingTokenHash)
+            .HasMaxLength(ServiceOrder.TrackingTokenHashLength)
+            .IsFixedLength();
+
+        // The public lookup searches by hash, and a hash must lead to a single order
+        builder.HasIndex(serviceOrder => serviceOrder.TrackingTokenHash)
+            .IsUnique()
+            .HasDatabaseName("UX_ServiceOrders_TrackingTokenHash");
+
         builder.HasOne<Customer>()
             .WithMany()
             .HasForeignKey(serviceOrder => serviceOrder.CustomerId)

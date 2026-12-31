@@ -23,7 +23,9 @@ using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartConsuma
 using TechChallengeWorkshop.Application.Features.PartsConsumables.GetPartsConsumables;
 using TechChallengeWorkshop.Application.Features.PartsConsumables.UpdatePartConsumable;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
+using TechChallengeWorkshop.Application.Features.ServiceOrders.IssueTrackingToken;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
+using TechChallengeWorkshop.Application.Features.Tracking.TrackServiceOrder;
 using TechChallengeWorkshop.Application.Features.Vehicles.CreateVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.DeleteVehicle;
 using TechChallengeWorkshop.Application.Features.Vehicles.GetVehicleById;
@@ -68,6 +70,8 @@ namespace TechChallengeWorkshop.Application
             services.AddScoped<GetInventoryMovementsHandler>();
             services.AddScoped<OpenServiceOrderHandler>();
             services.AddScoped<GetServiceOrderByIdHandler>();
+            services.AddScoped<IssueTrackingTokenHandler>();
+            services.AddScoped<TrackServiceOrderHandler>();
 
             return services;
         }

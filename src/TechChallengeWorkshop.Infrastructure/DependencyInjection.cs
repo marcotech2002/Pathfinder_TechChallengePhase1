@@ -49,6 +49,7 @@ namespace TechChallengeWorkshop.Infrastructure
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton<IPasswordHasher, PasswordHasher>();
             services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
+            services.AddSingleton<ITrackingTokenService, TrackingTokenService>();
             services.AddHostedService<InitialManagerSeeder>();
 
             return services;
