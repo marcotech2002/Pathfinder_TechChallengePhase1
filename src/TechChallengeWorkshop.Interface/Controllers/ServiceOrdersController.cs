@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TechChallengeWorkshop.Application.Features.ServiceOrders.ChangeServiceOrderStatus;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
 using TechChallengeWorkshop.Domain.Enums;
@@ -11,7 +12,8 @@ namespace TechChallengeWorkshop.Interface.Controllers;
 [Route("api/service-orders")]
 public sealed class ServiceOrdersController(
     OpenServiceOrderHandler openHandler,
-    GetServiceOrderByIdHandler getByIdHandler) : ControllerBase
+    GetServiceOrderByIdHandler getByIdHandler,
+    ChangeServiceOrderStatusHandler changeStatusHandler) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = $"{nameof(UserRoleEnum.Attendant)},{nameof(UserRoleEnum.Manager)}")]
@@ -44,11 +46,33 @@ public sealed class ServiceOrdersController(
     {
         var result = await getByIdHandler.HandleAsync(id, cancellationToken);
 
-        return result is null
-            ? Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Ordem de serviço não encontrada",
-                detail: "Não existe ordem de serviço com o identificador informado.")
-            : Ok(ServiceOrderResponse.FromResult(result));
+        return result is null ? ServiceOrderNotFound() : Ok(ServiceOrderResponse.FromResult(result));
     }
+
+    [HttpPatch("{id:guid}/status")]
+    [EndpointSummary("Change the status of a service order")]
+    [EndpointDescription("Moves a service order to the next status of its lifecycle and records the change in the status history, with the date and the authenticated user. A transition that the lifecycle does not allow is rejected and changes nothing. The status is sent by name: Received, UnderDiagnosis, AwaitingApproval, InProgress, Paused, Completed or Delivered.")]
+    [ProducesResponseType<ServiceOrderResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<ServiceOrderResponse>> ChangeStatus(
+        Guid id,
+        [FromBody] ChangeServiceOrderStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await changeStatusHandler.HandleAsync(
+            new ChangeServiceOrderStatusCommand(
+                id,
+                request.Status!.Value,
+                Guid.Parse(User.FindFirst("sub")!.Value)),
+            cancellationToken);
+
+        return result is null ? ServiceOrderNotFound() : Ok(ServiceOrderResponse.FromResult(result));
+    }
+
+    private ObjectResult ServiceOrderNotFound() => Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "Ordem de serviço não encontrada",
+        detail: "Não existe ordem de serviço com o identificador informado.");
 }

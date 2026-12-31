@@ -165,6 +165,114 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PatchStatus_ThroughTheWholeLifecycle_UpdatesTheOrderAndKeepsTheHistory()
+    {
+        ServiceOrderStatusEnum[] lifecycle =
+        [
+            ServiceOrderStatusEnum.UnderDiagnosis,
+            ServiceOrderStatusEnum.AwaitingApproval,
+            ServiceOrderStatusEnum.InProgress,
+            ServiceOrderStatusEnum.Paused,
+            ServiceOrderStatusEnum.InProgress,
+            ServiceOrderStatusEnum.Completed,
+            ServiceOrderStatusEnum.Delivered
+        ];
+        var created = await OpenAsync();
+
+        foreach (var status in lifecycle)
+        {
+            using var response = await PatchStatusAsync(created.Id, status);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var changed = await response.Content.ReadFromJsonAsync<ServiceOrderResponse>(JsonOptions);
+            Assert.Equal(created.Id, changed!.Id);
+            Assert.Equal(status, changed.Status);
+        }
+
+        var history = await GetHistoryAsync(created.Id);
+        Assert.Equal([ServiceOrderStatusEnum.Received, .. lifecycle], history.Select(change => change.Status));
+        Assert.Equal(
+            [null, ServiceOrderStatusEnum.Received, .. lifecycle.SkipLast(1)],
+            history.Select(change => change.PreviousStatus));
+        Assert.All(history, change => Assert.Equal(_attendant.Id, change.ResponsibleId));
+        Assert.All(history, change => Assert.Equal(DateTimeKind.Utc, change.ChangedAt.Kind));
+
+        await OpenAsync();
+    }
+
+    [Fact]
+    public async Task PatchStatus_WithTransitionNotAllowed_ReturnsConflictAndChangesNothing()
+    {
+        var created = await OpenAsync();
+
+        using var response = await PatchStatusAsync(created.Id, ServiceOrderStatusEnum.Delivered);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("A ordem de serviço não pode passar de Recebida para Entregue.", problem?.Detail);
+        await AssertStillReceivedAsync(created.Id);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"status":null}""")]
+    [InlineData("""{"status":"Cancelled"}""")]
+    [InlineData("""{"status":99}""")]
+    [InlineData("""{"status":2}""")]
+    [InlineData("""{"status":"2"}""")]
+    [InlineData("""{"status":"Received, UnderDiagnosis"}""")]
+    [InlineData("""{"status":"UnderDiagnosis,UnderDiagnosis"}""")]
+    public async Task PatchStatus_WithMissingOrUnknownStatus_ReturnsBadRequestAndChangesNothing(string body)
+    {
+        var created = await OpenAsync();
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+
+        using var response = await _client.PatchAsync($"{Url}/{created.Id}/status", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertStillReceivedAsync(created.Id);
+    }
+
+    [Fact]
+    public async Task PatchStatus_WithUnknownServiceOrder_ReturnsNotFound()
+    {
+        using var response = await PatchStatusAsync(Guid.NewGuid(), ServiceOrderStatusEnum.UnderDiagnosis);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PatchStatus_WithoutTokenOrWithUnknownUser_IsRejectedAndChangesNothing()
+    {
+        var created = await OpenAsync();
+        using var anonymous = _factory.CreateClient();
+        using var unknown = _factory.CreateAuthenticatedClient(UserRoleEnum.Mechanic);
+
+        using var withoutToken = await PatchStatusAsync(created.Id, ServiceOrderStatusEnum.UnderDiagnosis, anonymous);
+        using var withUnknownUser = await PatchStatusAsync(created.Id, ServiceOrderStatusEnum.UnderDiagnosis, unknown);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, withoutToken.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withUnknownUser.StatusCode);
+        await AssertStillReceivedAsync(created.Id);
+    }
+
+    [Fact]
+    public async Task PatchStatus_WithSimultaneousRequests_RecordsTheChangeOnlyOnce()
+    {
+        var created = await OpenAsync();
+
+        var statuses = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+        {
+            using var response = await PatchStatusAsync(created.Id, ServiceOrderStatusEnum.UnderDiagnosis);
+            return response.StatusCode;
+        }));
+
+        Assert.Single(statuses, HttpStatusCode.OK);
+        Assert.Equal(9, statuses.Count(status => status == HttpStatusCode.Conflict));
+        Assert.Equal(2, (await GetHistoryAsync(created.Id)).Count);
+    }
+
+    [Fact]
     public async Task Requests_WithoutToken_AreRejected()
     {
         using var anonymous = _factory.CreateClient();
@@ -284,6 +392,29 @@ public sealed class ServiceOrdersApiTests : IAsyncLifetime
         using var response = await _client.PostAsJsonAsync(Url, Body());
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ServiceOrderResponse>(JsonOptions))!;
+    }
+
+    private Task<HttpResponseMessage> PatchStatusAsync(
+        Guid id,
+        ServiceOrderStatusEnum status,
+        HttpClient? client = null) =>
+        (client ?? _client).PatchAsJsonAsync($"{Url}/{id}/status", new { status = status.ToString() });
+
+    private async Task<List<ServiceOrderStatusChange>> GetHistoryAsync(Guid id)
+    {
+        await using var db = _fixture.CreateContext();
+        return await db.Set<ServiceOrderStatusChange>()
+            .AsNoTracking()
+            .Where(change => change.ServiceOrderId == id)
+            .OrderBy(change => change.ChangedAt)
+            .ToListAsync();
+    }
+
+    private async Task AssertStillReceivedAsync(Guid id)
+    {
+        await using var db = _fixture.CreateContext();
+        Assert.Equal(ServiceOrderStatusEnum.Received, (await db.ServiceOrders.SingleAsync(s => s.Id == id)).Status);
+        Assert.Equal(ServiceOrderStatusEnum.Received, Assert.Single(await GetHistoryAsync(id)).Status);
     }
 
     private async Task SetStatusAsync(Guid id, ServiceOrderStatusEnum status)
