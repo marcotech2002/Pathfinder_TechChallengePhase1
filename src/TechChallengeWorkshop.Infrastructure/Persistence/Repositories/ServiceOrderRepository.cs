@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TechChallengeWorkshop.Application.Features.Tracking;
 using TechChallengeWorkshop.Application.Interfaces.Repositories;
 using TechChallengeWorkshop.Domain.Entities;
+using TechChallengeWorkshop.Domain.Enums;
 using TechChallengeWorkshop.Infrastructure.Persistence.Context;
 
 namespace TechChallengeWorkshop.Infrastructure.Persistence.Repositories;
@@ -34,13 +35,15 @@ public sealed class ServiceOrderRepository(AppDbContext context) : IServiceOrder
     public Task<ServiceOrder?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.ServiceOrders.SingleOrDefaultAsync(serviceOrder => serviceOrder.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
-        Guid vehicleId,
-        CancellationToken cancellationToken = default) =>
-        await context.ServiceOrders
-            .AsNoTracking()
-            .Where(serviceOrder => serviceOrder.VehicleId == vehicleId)
-            .ToListAsync(cancellationToken);
+    public Task<bool> ExistsByVehicleIdAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+        context.ServiceOrders.AnyAsync(serviceOrder => serviceOrder.VehicleId == vehicleId, cancellationToken);
+
+    // Must stay in step with ServiceOrder.IsOpen, which EF cannot translate to SQL
+    public Task<bool> HasOpenServiceOrderAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+        context.ServiceOrders.AnyAsync(
+            serviceOrder => serviceOrder.VehicleId == vehicleId
+                && serviceOrder.Status != ServiceOrderStatusEnum.Delivered,
+            cancellationToken);
 
     public void Add(ServiceOrder serviceOrder) => context.ServiceOrders.Add(serviceOrder);
 }

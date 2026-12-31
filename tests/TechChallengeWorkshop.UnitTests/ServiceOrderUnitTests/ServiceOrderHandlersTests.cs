@@ -160,10 +160,11 @@ public class ServiceOrderHandlersTests
         public Task<ServiceOrder?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
 
-        public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
-            Guid vehicleId,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ServiceOrder>>(Items.Where(s => s.VehicleId == vehicleId).ToArray());
+        public Task<bool> ExistsByVehicleIdAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Any(s => s.VehicleId == vehicleId));
+
+        public Task<bool> HasOpenServiceOrderAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Any(s => s.VehicleId == vehicleId && s.IsOpen));
 
         public void Add(ServiceOrder serviceOrder) => Items.Add(serviceOrder);
     }
@@ -232,8 +233,11 @@ public class ServiceOrderHandlersTests
 
     private sealed class FakeCustomerRepository(params Customer[] customers) : ICustomerRepository
     {
+        public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(customers.Any(c => c.Id == id));
+
         public Task<Customer?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
-            Task.FromResult(customers.SingleOrDefault(c => c.Id == id));
+            throw new NotSupportedException();
 
         public Task<Customer?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

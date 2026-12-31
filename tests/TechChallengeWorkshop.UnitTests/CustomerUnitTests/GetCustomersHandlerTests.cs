@@ -52,6 +52,9 @@ public sealed class GetCustomersHandlerTests
         public Task<List<Customer>> GetAsync(CancellationToken cancellationToken) =>
             Task.FromResult(customers);
 
+        public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Customer?> GetByIdAsync(
             Guid id,
             CancellationToken cancellationToken) =>

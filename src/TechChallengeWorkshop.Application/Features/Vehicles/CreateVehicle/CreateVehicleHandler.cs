@@ -23,7 +23,7 @@ public sealed class CreateVehicleHandler(
             command.Model,
             command.Year);
 
-        if (await customerRepository.GetByIdAsync(vehicle.CustomerId, cancellationToken) is null)
+        if (!await customerRepository.ExistsAsync(vehicle.CustomerId, cancellationToken))
             throw new ValidationException("CustomerId: o cliente informado não existe.");
 
         if (await vehicleRepository.ExistsByLicensePlateAsync(vehicle.LicensePlate, cancellationToken: cancellationToken))

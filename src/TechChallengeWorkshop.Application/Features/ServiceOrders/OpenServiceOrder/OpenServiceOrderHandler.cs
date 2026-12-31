@@ -20,7 +20,7 @@ public sealed class OpenServiceOrderHandler(
         OpenServiceOrderCommand command,
         CancellationToken cancellationToken = default)
     {
-        if (await customerRepository.GetByIdAsync(command.CustomerId, cancellationToken) is null)
+        if (!await customerRepository.ExistsAsync(command.CustomerId, cancellationToken))
             throw new ValidationException("CustomerId: o cliente informado não existe.");
 
         if (await userRepository.GetByIdAsync(command.ResponsibleId, cancellationToken) is not { IsActive: true })
@@ -35,8 +35,7 @@ public sealed class OpenServiceOrderHandler(
         var trackingToken = trackingTokenService.Generate();
         serviceOrder.AssignTrackingToken(trackingToken.Hash);
 
-        var vehicleServiceOrders = await serviceOrderRepository.GetByVehicleIdAsync(vehicle.Id, cancellationToken);
-        if (vehicleServiceOrders.Any(existing => existing.IsOpen))
+        if (await serviceOrderRepository.HasOpenServiceOrderAsync(vehicle.Id, cancellationToken))
             throw new VehicleWithOpenServiceOrderException();
 
         serviceOrderRepository.Add(serviceOrder);

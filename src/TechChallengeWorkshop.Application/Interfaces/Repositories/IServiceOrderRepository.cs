@@ -14,9 +14,11 @@ public interface IServiceOrderRepository
     // Tracked: use it when the order will be changed and committed
     Task<ServiceOrder?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
-        Guid vehicleId,
-        CancellationToken cancellationToken = default);
+    // Existence checks answered by the database: no service order is loaded
+    Task<bool> ExistsByVehicleIdAsync(Guid vehicleId, CancellationToken cancellationToken = default);
+
+    // Same rule as ServiceOrder.IsOpen: an order stays open until it is delivered
+    Task<bool> HasOpenServiceOrderAsync(Guid vehicleId, CancellationToken cancellationToken = default);
 
     void Add(ServiceOrder serviceOrder);
 }
