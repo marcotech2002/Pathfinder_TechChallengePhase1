@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using TechChallengeWorkshop.Application.Exceptions;
+using TechChallengeWorkshop.Application.Features.ServiceOrders.ChangeServiceOrderStatus;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.GetServiceOrderById;
 using TechChallengeWorkshop.Application.Features.ServiceOrders.OpenServiceOrder;
 using TechChallengeWorkshop.Application.Interfaces;
@@ -14,14 +15,17 @@ namespace TechChallengeWorkshop.UnitTests.ServiceOrderUnitTests;
 public class ServiceOrderHandlersTests
 {
     private readonly FakeUnitOfWork _unitOfWork = new();
-    private readonly FakeServiceOrderRepository _serviceOrders = new();
+    private readonly FakeServiceOrderRepository _serviceOrders;
     private readonly Customer _customer = NewCustomer("52998224725");
     private readonly Customer _otherCustomer = NewCustomer("11144477735");
     private readonly User _user = new("Ana", "ana@oficina.com", "hash", UserRoleEnum.Attendant);
     private readonly Vehicle _vehicle;
 
-    public ServiceOrderHandlersTests() =>
+    public ServiceOrderHandlersTests()
+    {
+        _serviceOrders = new(_unitOfWork);
         _vehicle = new(_customer.Id, new Plate("ABC1234"), "Fiat", "Uno", 2010);
+    }
 
     [Fact]
     public async Task Open_WithValidCommand_PersistsTheServiceOrder()
@@ -107,6 +111,70 @@ public class ServiceOrderHandlersTests
         Assert.Null(await handler.HandleAsync(Guid.NewGuid()));
     }
 
+    [Fact]
+    public async Task ChangeStatus_WithAllowedTransition_UpdatesTheOrderAndCommits()
+    {
+        var opened = await OpenAsync(_customer.Id, _vehicle.Id, _user.Id);
+
+        var result = await ChangeStatusAsync(opened.Id, ServiceOrderStatusEnum.UnderDiagnosis, _user.Id);
+
+        Assert.Equal(opened with { Status = ServiceOrderStatusEnum.UnderDiagnosis }, result);
+        Assert.Equal(2, _serviceOrders.Items.Single().StatusHistory.Count);
+        Assert.Equal(2, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task ChangeStatus_WithTransitionNotAllowed_ThrowsConflictAndDoesNotCommit()
+    {
+        var opened = await OpenAsync(_customer.Id, _vehicle.Id, _user.Id);
+
+        var exception = await Assert.ThrowsAsync<ServiceOrderStatusConflictException>(
+            () => ChangeStatusAsync(opened.Id, ServiceOrderStatusEnum.Delivered, _user.Id));
+
+        Assert.Equal("A ordem de serviço não pode passar de Recebida para Entregue.", exception.Message);
+
+        AssertStillReceived();
+    }
+
+    [Fact]
+    public async Task ChangeStatus_WithUnknownServiceOrder_ReturnsNull()
+    {
+        Assert.Null(await ChangeStatusAsync(Guid.NewGuid(), ServiceOrderStatusEnum.UnderDiagnosis, _user.Id));
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChangeStatus_WithUnknownOrInactiveUser_ThrowsAndDoesNotCommit(bool inactive)
+    {
+        var opened = await OpenAsync(_customer.Id, _vehicle.Id, _user.Id);
+        if (inactive)
+            _user.Deactivate();
+
+        await Assert.ThrowsAsync<ValidationException>(() => ChangeStatusAsync(
+            opened.Id,
+            ServiceOrderStatusEnum.UnderDiagnosis,
+            inactive ? _user.Id : Guid.NewGuid()));
+
+        AssertStillReceived();
+    }
+
+    private Task<Application.Features.ServiceOrders.ServiceOrderResult?> ChangeStatusAsync(
+        Guid serviceOrderId,
+        ServiceOrderStatusEnum status,
+        Guid responsibleId) =>
+        new ChangeServiceOrderStatusHandler(_serviceOrders, new FakeUserRepository(_user), _unitOfWork)
+            .HandleAsync(new(serviceOrderId, status, responsibleId));
+
+    private void AssertStillReceived()
+    {
+        var serviceOrder = Assert.Single(_serviceOrders.Items);
+        Assert.Equal(ServiceOrderStatusEnum.Received, serviceOrder.Status);
+        Assert.Single(serviceOrder.StatusHistory);
+        Assert.Equal(1, _unitOfWork.Commits);
+    }
+
     private Task<Application.Features.ServiceOrders.ServiceOrderResult> OpenAsync(
         Guid customerId,
         Guid vehicleId,
@@ -127,12 +195,18 @@ public class ServiceOrderHandlersTests
     private static Customer NewCustomer(string cpf) =>
         new("Cliente Teste", new Document(cpf, DocumentTypeEnum.CPF), "+5511987654321", "cliente@example.test");
 
-    private sealed class FakeServiceOrderRepository : IServiceOrderRepository
+    private sealed class FakeServiceOrderRepository(FakeUnitOfWork unitOfWork) : IServiceOrderRepository
     {
         public List<ServiceOrder> Items { get; } = [];
 
         public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+
+        public Task<ServiceOrder?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            Assert.True(unitOfWork.IsInTransaction);
+            return GetByIdAsync(id, cancellationToken);
+        }
 
         public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
             Guid vehicleId,
