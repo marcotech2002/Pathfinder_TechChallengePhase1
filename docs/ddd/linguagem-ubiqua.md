@@ -17,9 +17,9 @@ Termos usados pela oficina, pela documentação DDD e pelo código. O mesmo term
 | Serviço | Trabalho do catálogo da oficina (ex.: troca de óleo, alinhamento), com preço e tempo estimado. No código, chama-se `CatalogService` porque "service" já tem outro significado no DDD (serviço de domínio e serviço de aplicação). | `CatalogService` |
 | Peça | Componente substituído no veículo (ex.: filtro, pastilha de freio). Controlado em estoque. | `PartConsumable` (tipo `Part`) |
 | Insumo | Material consumido durante o serviço (ex.: óleo, fluido, graxa). Controlado em estoque. | `PartConsumable` (tipo `Consumable`) |
-| Item de serviço | Serviço incluído em uma OS, com o preço do momento da inclusão. | `ItemServico` |
-| Item de peça/insumo | Peça ou insumo incluído em uma OS, com quantidade e preço unitário do momento da inclusão. | `ItemPecaInsumo` |
-| Diagnóstico | Avaliação do mecânico que define os serviços e peças necessários. | status `EM_DIAGNOSTICO` |
+| Item de serviço | Serviço do catálogo incluído em uma OS pelo diagnóstico, com a quantidade e o preço copiado do catálogo no momento do diagnóstico. Nasce sem orçamento; o orçamento o inclui depois. | `ServiceOrderServiceItem` |
+| Item de peça/insumo | Peça ou insumo incluído em uma OS pelo diagnóstico, com a quantidade e o preço unitário copiado do catálogo no momento do diagnóstico. Nasce sem orçamento; o orçamento o inclui depois. | `ServiceOrderPartItem` |
+| Diagnóstico | Avaliação do mecânico que define os serviços e peças necessários. É formado pela conclusão técnica (um texto por OS) e pelos itens de serviço e de peça/insumo que ela exige. Pode ser registrado com a OS Recebida ou Em diagnóstico, antes do orçamento; registrar de novo substitui o anterior. Registrar o diagnóstico não muda o status nem inicia reparos. | `ServiceOrder.Diagnosis` (comando `RecordDiagnosis`), status `EM_DIAGNOSTICO` |
 | Orçamento | Valor total da OS calculado automaticamente a partir dos itens, enviado ao cliente para aprovação. Cada envio gera uma nova versão; versões enviadas não mudam. | `Orcamento` (tipo `INICIAL`) |
 | Versão do orçamento | Número sequencial do orçamento dentro da OS. Um orçamento de R$ 500 continua valendo R$ 500 quando a versão seguinte passa a valer R$ 700. | `Orcamento.versao` |
 | Item de orçamento | Cópia imutável de um item da OS (descrição, quantidade, preço unitário, subtotal) gravada na versão do orçamento. | `ItemOrcamento` |
@@ -60,4 +60,4 @@ Termos usados pela oficina, pela documentação DDD e pelo código. O mesmo term
 | Concluída, pronta | Finalizada |
 | OS criada | OS recebida |
 | Diagnóstico realizado | Diagnóstico concluído |
-| Peca (sozinho), ItemOrdemDeServico | PecaInsumo, ItemServico / ItemPecaInsumo |
+| Peca (sozinho), ItemOrdemDeServico | PecaInsumo, `ServiceOrderServiceItem` / `ServiceOrderPartItem` |
