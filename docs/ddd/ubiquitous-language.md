@@ -28,7 +28,7 @@ Terms used by the workshop, DDD documentation, and code. The same concept should
 | Additional Repair | Issue discovered during service that requires new customer authorization. The service order is paused until the additional repair quotation is approved. | event `ReparoAdicionalIdentificado` |
 | Approval | Customer authorization to perform the work in the quotation. | `AprovarOrcamento` |
 | Rejection | Customer refusal, with the reason recorded. The service order remains Awaiting Approval, and the quotation may be revised. | `RejeitarOrcamento` |
-| Tracking Token | Hard-to-guess code a customer uses to check a service order without exposing CPF/CNPJ. | `TokenAcompanhamento` |
+| Tracking Token | Random code (256 bits) a customer uses to check a service order without signing in and without exposing CPF/CNPJ. Each token opens a single service order. It is issued when the service order is opened and handed to the customer only once: the system stores only its hash, so the token cannot be retrieved later. Issuing a new token invalidates the previous one. | `ServiceOrder.TrackingTokenHash` (issued by `ITrackingTokenService`) |
 | Insufficient Inventory | Situation in which reserving parts fails because available stock is below the required quantity. The Manager is notified, and the service order waits for the part. | event `EstoqueInsuficienteIdentificado` |
 | Work Execution | Work performed by a mechanic after approval. | status `EM_EXECUCAO` |
 | Paused Service Order | Work interrupted because of an additional repair or an issue reported by the customer or mechanic. The service order returns to In Progress when the issue is resolved or the new quotation is approved. | status `PAUSADA` |

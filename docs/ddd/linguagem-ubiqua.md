@@ -28,7 +28,7 @@ Termos usados pela oficina, pela documentação DDD e pelo código. O mesmo term
 | Reparo adicional | Problema descoberto durante a execução que exige nova autorização do cliente. A OS fica Pausada até o orçamento de reparo adicional ser aprovado. | evento `ReparoAdicionalIdentificado` |
 | Aprovação | Autorização do cliente para executar o orçamento. | `AprovarOrcamento` |
 | Rejeição | Recusa do cliente, com motivo registrado. A OS continua em Aguardando aprovação e o orçamento pode ser revisado. | `RejeitarOrcamento` |
-| Token de acompanhamento | Código difícil de adivinhar que o cliente usa para consultar a OS sem expor CPF/CNPJ. | `TokenAcompanhamento` |
+| Token de acompanhamento | Código aleatório (256 bits) que o cliente usa para consultar a OS sem login e sem expor CPF/CNPJ. Cada token abre uma única OS. Gerado na abertura da OS e entregue ao cliente uma única vez: o sistema guarda só o hash, então o token não pode ser consultado de novo. Gerar um novo token invalida o anterior. | `ServiceOrder.TrackingTokenHash` (gerado por `ITrackingTokenService`) |
 | Estoque insuficiente | Situação em que a reserva de peças falha porque o disponível é menor que o necessário. O Gestor é alertado e a OS aguarda a peça. | evento `EstoqueInsuficienteIdentificado` |
 | Execução | Realização dos serviços aprovados pelo mecânico. | status `EM_EXECUCAO` |
 | OS pausada | Execução interrompida por reparo adicional ou problema relatado pelo cliente ou mecânico. A OS volta para Em execução quando o problema é resolvido ou o novo orçamento é aprovado. | status `PAUSADA` |
