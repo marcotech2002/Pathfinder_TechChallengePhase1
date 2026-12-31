@@ -23,6 +23,16 @@ public sealed class CatalogServiceRepository(AppDbContext context) : ICatalogSer
     public Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.CatalogServices.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<CatalogService>> GetByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default) =>
+        ids.Count == 0
+            ? []
+            : await context.CatalogServices
+                .AsNoTracking()
+                .Where(s => ids.Contains(s.Id))
+                .ToListAsync(cancellationToken);
+
     public Task<CatalogService?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.CatalogServices.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 

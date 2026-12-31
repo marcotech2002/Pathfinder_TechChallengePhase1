@@ -311,6 +311,11 @@ public class CatalogServiceHandlersTests
 
         public void Add(CatalogService catalogService) => Items.Add(catalogService);
 
+        public Task<IReadOnlyList<CatalogService>> GetByIdsAsync(
+            IReadOnlyCollection<Guid> ids,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         // The real read-only lookup returns an untracked service whose changes are never saved,
         // so the update handler must use only the tracked one
         public int ReadOnlyLookups { get; private set; }

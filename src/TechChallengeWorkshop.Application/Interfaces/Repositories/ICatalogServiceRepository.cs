@@ -18,6 +18,11 @@ public interface ICatalogServiceRepository
     // Read-only: the returned service is not tracked, so changes to it are not saved
     Task<CatalogService?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    // Read-only, active or removed, in a single query. Unknown ids are simply left out
+    Task<IReadOnlyList<CatalogService>> GetByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
+
     // Tracked: use it when the service will be changed and saved with IUnitOfWork.CommitAsync
     Task<CatalogService?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
 

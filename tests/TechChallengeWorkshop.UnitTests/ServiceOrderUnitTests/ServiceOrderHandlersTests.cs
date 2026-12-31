@@ -134,6 +134,14 @@ public class ServiceOrderHandlersTests
         public Task<ServiceOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
 
+        public Task<ServiceOrder?> GetByIdWithDiagnosisAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+
+        public Task<ServiceOrder?> GetByIdWithDiagnosisForUpdateAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.SingleOrDefault(s => s.Id == id));
+
         public Task<IReadOnlyList<ServiceOrder>> GetByVehicleIdAsync(
             Guid vehicleId,
             CancellationToken cancellationToken = default) =>

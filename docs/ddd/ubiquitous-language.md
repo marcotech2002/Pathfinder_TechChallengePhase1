@@ -17,9 +17,9 @@ Terms used by the workshop, DDD documentation, and code. The same concept should
 | Service | A workshop catalog offering (for example, an oil change or wheel alignment), with a price and estimated duration. The code uses `CatalogService` because “service” has another DDD meaning (domain service and application service). | `CatalogService` |
 | Part | Component replaced in a vehicle (for example, a filter or brake pad). Tracked in inventory. | `PartConsumable` (type `Part`) |
 | Consumable | Material consumed during service (for example, oil, fluid, or grease). Tracked in inventory. | `PartConsumable` (type `Consumable`) |
-| Service Order Service Item | A catalog service added to a service order, with the price recorded at the time it was added. | `ItemServico` |
-| Service Order Part/Consumable Item | A part or consumable added to a service order, with quantity and unit price recorded at the time it was added. | `ItemPecaInsumo` |
-| Diagnosis | Mechanic's assessment that determines the required services and parts. | status `EM_DIAGNOSTICO` |
+| Service Order Service Item | A catalog service added to a service order by the diagnosis, with its quantity and the catalog price copied at diagnosis time. It is created without a quotation; the quotation includes it later. | `ServiceOrderServiceItem` |
+| Service Order Part/Consumable Item | A part or consumable added to a service order by the diagnosis, with its quantity and the catalog unit price copied at diagnosis time. It is created without a quotation; the quotation includes it later. | `ServiceOrderPartItem` |
+| Diagnosis | Mechanic's assessment that determines the required services and parts. It consists of the technical conclusion (one text per service order) and the service and part/consumable items it requires. It can be recorded while the service order is Received or Under Diagnosis, before the quotation; recording it again replaces the previous one. Recording a diagnosis neither changes the status nor starts any repair. | `ServiceOrder.Diagnosis` (command `RecordDiagnosis`), status `EM_DIAGNOSTICO` |
 | Quotation | Total service order amount calculated from its items and sent to the customer for approval. Each submission creates a new version; submitted versions are immutable. | `Orcamento` (type `INICIAL`) |
 | Quotation Version | Sequential quotation number within a service order. A BRL 500 quotation remains BRL 500 even when a later version is BRL 700. | `Orcamento.versao` |
 | Quotation Item | Immutable copy of a service order item (description, quantity, unit price, and subtotal) stored in a quotation version. | `ItemOrcamento` |
@@ -60,4 +60,4 @@ Terms used by the workshop, DDD documentation, and code. The same concept should
 | Finished / ready (when referring to a service order status) | Completed |
 | “Service order created” | “Service order received” |
 | “Diagnosis performed” | “Diagnosis completed” |
-| `Peca` by itself, `ItemOrdemDeServico` | `PecaInsumo`, `ItemServico`, or `ItemPecaInsumo` |
+| `Peca` by itself, `ItemOrdemDeServico` | `PecaInsumo`, `ServiceOrderServiceItem`, or `ServiceOrderPartItem` |

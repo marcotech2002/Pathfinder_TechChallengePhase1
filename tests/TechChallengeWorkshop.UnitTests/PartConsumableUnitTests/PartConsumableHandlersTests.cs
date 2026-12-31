@@ -210,6 +210,11 @@ public class PartConsumableHandlersTests
 
         public void Add(PartConsumable partConsumable) => Items.Add(partConsumable);
 
+        public Task<IReadOnlyList<PartConsumable>> GetByIdsAsync(
+            IReadOnlyCollection<Guid> ids,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<bool> ExistsByCodeAsync(
             string code,
             Guid? exceptId = null,

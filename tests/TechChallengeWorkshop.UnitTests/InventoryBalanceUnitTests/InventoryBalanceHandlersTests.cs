@@ -172,6 +172,11 @@ public class InventoryBalanceHandlersTests
         public Task<PartConsumable?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.SingleOrDefault(item => item.Id == id));
 
+        public Task<IReadOnlyList<PartConsumable>> GetByIdsAsync(
+            IReadOnlyCollection<Guid> ids,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<PartConsumable>> GetAllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<PartConsumable>>(Items.ToArray());
 
